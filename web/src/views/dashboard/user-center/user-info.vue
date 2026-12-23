@@ -51,6 +51,7 @@
         </div>
         <el-dialog
             v-model="passwordResetVisible"
+            class="auth-dialog"
             width="500"
             align-center
             destroy-on-close

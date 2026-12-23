@@ -38,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import {nextTick, onMounted, reactive, ref, watch} from "vue";
+import {nextTick, reactive, ref, watch} from "vue";
 import {type Article} from "@/api/article";
 import {useRoute, useRouter} from "vue-router";
 import type {Hit, PageInfo} from "@/api/common";
@@ -57,11 +57,6 @@ const articleLikesListRequest = reactive<PageInfo>({
 
 const route = useRoute()
 const router = useRouter()
-
-onMounted(() => {
-  page.value = Number(route.query.page) || 1
-  page_size.value = Number(route.query.page_size) || 10
-})
 
 const getArticleLikesListData = async () => {
   articleLikesListRequest.page = page.value

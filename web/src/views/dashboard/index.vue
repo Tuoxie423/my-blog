@@ -85,7 +85,7 @@ const isCollapse = computed(() => store.state.isCollapse)
           height: 36px;
           border: 1px solid var(--line);
           background: transparent;
-          color: var(--ink-2);
+          color: var(--ink);
           cursor: pointer;
           transition: border-color 0.2s ease, color 0.2s ease;
 

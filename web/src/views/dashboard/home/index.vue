@@ -107,11 +107,15 @@ function handleClick(item: Entrance) {
     .user-card {
       .el-row {
         font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -.03em;
       }
 
       .weather {
         margin-top: 20px;
         margin-bottom: 20px;
+        font-family: var(--mono);
+        color: var(--muted);
       }
     }
   }
@@ -136,6 +140,9 @@ function handleClick(item: Entrance) {
           flex-direction: column;
           align-items: center;
           width: 80px;
+          font-family: var(--sans);
+          font-weight: 600;
+          color: var(--ink);
 
           .el-button {
             border: none;

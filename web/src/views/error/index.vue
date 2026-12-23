@@ -29,7 +29,7 @@ import WebFooter from "@/components/layout/WebFooter.vue";
 
   .code {
     font-family: var(--font-serif);
-    font-weight: 400;
+    font-weight: 900;
     font-size: clamp(120px, 28vw, 320px);
     line-height: 0.85;
     margin: 0 0 24px;
@@ -37,7 +37,7 @@ import WebFooter from "@/components/layout/WebFooter.vue";
   }
 
   .message {
-    font-family: var(--font-mono);
+    font-family: var(--sans);
     font-size: 15px;
     color: var(--ink-2);
     margin: 0 0 32px;

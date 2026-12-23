@@ -14,7 +14,7 @@
 <script setup lang="ts">
 import UserCard from "@/components/widgets/UserCard.vue";
 import Avatar from "@/components/common/Avatar.vue";
-import {defineProps, ref} from "vue";
+import {ref} from "vue";
 import type {UserCardResponse} from "@/api/user";
 
 const props = defineProps<{
@@ -35,6 +35,4 @@ const handleDataFromChild = (message:UserCardResponse) => {
 </script>
 
 
-<style scoped lang="scss">
 
-</style>

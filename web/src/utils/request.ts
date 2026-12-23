@@ -88,19 +88,19 @@ const handleSpecificError = (status: number, error: AxiosError) => {
     const errorMessages: { [key: number]: string } = {
         500: `
             <p>检测到接口错误: ${error.message}</p>
-            <p>错误码：<span style="color:red">500</span></p>
+            <p>错误码：<span style="color:var(--hot)">500</span></p>
             <p>此类错误通常由后台服务器发生不可预料的错误（如panic）引起。请先查看后台日志以获取更多信息。</p>
             <p>如果此错误影响您的正常使用，建议您清理缓存并重新登录。</p>
         `,
         404: `
             <p>检测到接口错误: ${error.message}</p>
-            <p>错误码：<span style="color:red">404</span></p>
+            <p>错误码：<span style="color:var(--hot)">404</span></p>
             <p>此错误通常表示请求的接口未注册（或服务未重启）或请求路径（方法）与API路径（方法）不符。</p>
             <p>请检查您请求的URL和方法，确保它们正确无误。</p>
         `,
         403: `
             <p>检测到权限错误: ${error.message}</p>
-            <p>错误码：<span style="color:red">403</span></p>
+            <p>错误码：<span style="color:var(--hot)">403</span></p>
             <p>您没有权限访问此路由（admin）。请确认您的用户角色是否具备访问该页面的权限。</p>
             <p>如果您认为这是一个错误，请联系系统管理员获取帮助。</p>
         `,

@@ -8,7 +8,7 @@
         @error="handleError"
     />
     <el-icon v-else class="logo-icon">
-      <component is="Feather"/>
+      <span class="logo-asterisk" aria-hidden="true">✳</span>
     </el-icon>
   </div>
 </template>
@@ -41,6 +41,16 @@ const handleError = () => {
   .logo-icon {
     font-size: 28px;
     color: var(--accent);
+  }
+
+  .logo-asterisk {
+    line-height: 1;
+    display: inline-block;
+    transition: transform .75s var(--ease-pop);
+  }
+
+  &:hover .logo-asterisk {
+    transform: rotate(45deg);
   }
 
   .logo-image {

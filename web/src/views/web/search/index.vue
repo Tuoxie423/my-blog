@@ -223,6 +223,10 @@ const handleCurrentChange = (val: number) => {
                 font-family: var(--font-mono);
                 font-size: 13px;
                 color: var(--ink-3);
+
+                .el-icon {
+                  color: var(--red);
+                }
               }
             }
           }

@@ -15,5 +15,4 @@ import {useMaintenanceStore} from '@/stores/maintenance'
 const maintenance = useMaintenanceStore()
 </script>
 
-<style scoped>
-</style>
+

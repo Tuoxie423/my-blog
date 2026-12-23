@@ -6,6 +6,7 @@
         :key="tag.name"
         :effect="route.name === tag.name?'light':'plain'"
         type="info"
+        :class="{ 'is-current': route.name === tag.name }"
         @close="handleClose(tag.name)"
         @click="handleTag(tag.name)"
     >
@@ -81,11 +82,35 @@ const closeAllTags = () => {
   .el-tag {
     font-size: 16px;
     margin-right: 5px;
+    border-radius: 0;
+    font-family: var(--mono);
+    border-color: var(--rule);
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .el-tag.is-current {
+    --el-tag-bg-color: var(--red);
+    --el-tag-border-color: var(--red);
+    --el-tag-text-color: #fff;
+    background-color: var(--red);
+    border-color: var(--red);
+    color: #fff;
+    font-weight: 700;
   }
 
   .el-button {
     font-size: 16px;
     margin-left: auto;
+  }
+
+  .el-tag .el-tag__close {
+    color: var(--ink);
+  }
+
+  .el-tag.is-current .el-tag__close,
+  .el-tag.is-current .el-tag__close:hover {
+    color: #fff;
   }
 }
 </style>

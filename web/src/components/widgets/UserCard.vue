@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import {defineProps, ref} from "vue";
+import {ref} from "vue";
 import {userCard, type UserCardRequest, type UserCardResponse} from "@/api/user";
 import Avatar from "@/components/common/Avatar.vue";
 
@@ -63,6 +63,8 @@ const sendDataToParent = (userCardInfo:UserCardResponse) => {
 .user-card {
   max-width: 320px;
   padding-top: 40px;
+  font-family: var(--sans);
+  color: var(--ink);
 
   .user-info {
     text-align: center;
@@ -71,18 +73,29 @@ const sendDataToParent = (userCardInfo:UserCardResponse) => {
       display: flex;
       justify-content: center;
       margin: 5px;
+      color: var(--body-ink);
+
+      &:first-of-type {
+        color: var(--ink);
+        font-weight: 700;
+        letter-spacing: -.01em;
+      }
     }
   }
 
   .uuid {
     margin: 10px 20px;
+    font-family: var(--mono);
+    color: var(--muted);
+    word-break: break-all;
   }
 
   .container {
-    background-color: var(--bg-panel);
+    background-color: var(--paper);
 
     .el-row {
       padding: 20px;
+      color: var(--body-ink);
     }
   }
 }

@@ -40,6 +40,7 @@
               登录
               <el-dialog
                   v-model="loginVisible"
+                  class="auth-dialog"
                   width="500"
                   destroy-on-close
                   align-center
@@ -60,6 +61,7 @@
               注册
               <el-dialog
                   v-model="registerVisible"
+                  class="auth-dialog"
                   width="640"
                   destroy-on-close
                   align-center
@@ -80,6 +82,7 @@
               找回密码
               <el-dialog
                   v-model="forgotPasswordVisible"
+                  class="auth-dialog"
                   width="570"
                   destroy-on-close
                   align-center
@@ -200,6 +203,26 @@ const qqLogin = async () => {
 .auth-popover {
   --el-text-color-disabled: transparent;
 
+  .el-avatar {
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    transition: background-color .2s, border-color .2s, color .2s;
+
+    .el-icon,
+    svg {
+      color: inherit;
+    }
+
+    &:hover {
+      background: transparent;
+      border-color: var(--ink);
+      color: var(--red);
+    }
+  }
+
   .el-avatar--icon {
     font-size: 24px;
   }
@@ -210,6 +233,7 @@ const qqLogin = async () => {
   .title {
     display: flex;
     height: 60px;
+    color: var(--ink);
 
     .el-row {
       margin: auto auto;
@@ -223,18 +247,29 @@ const qqLogin = async () => {
       display: flex;
       justify-content: center;
       margin: 5px;
+      color: var(--body-ink);
+
+      &:first-of-type {
+        color: var(--ink);
+        font-weight: 700;
+        letter-spacing: -.01em;
+      }
     }
   }
 
   .uuid {
     margin: 10px 20px;
+    font-family: var(--mono);
+    color: var(--muted);
+    word-break: break-all;
   }
 
   .container {
-    background-color: var(--bg-panel);
+    background-color: var(--paper);
 
     .el-row {
       padding: 20px;
+      color: var(--body-ink);
     }
 
     .action-button {
@@ -244,7 +279,16 @@ const qqLogin = async () => {
       .el-button {
         border: none;
         background-color: transparent;
+        color: var(--ink);
+        box-shadow: inset 0 0 0 1px var(--ink);
         margin-bottom: 10px;
+        transition: background-color .2s, color .2s, box-shadow .2s;
+
+        &:hover {
+          background-color: var(--ink);
+          color: var(--paper);
+          box-shadow: inset 0 0 0 1px var(--ink);
+        }
       }
     }
   }
@@ -257,6 +301,7 @@ const qqLogin = async () => {
     .title {
       display: flex;
       height: 60px;
+      color: var(--ink);
 
       .el-row {
         margin: auto auto;
@@ -272,21 +317,38 @@ const qqLogin = async () => {
         flex-direction: column;
         align-items: center;
         width: 80px;
+        font-family: var(--mono);
+        color: var(--muted);
 
         .el-button {
           border: none;
           --el-font-size-base: 32px;
           height: 62px;
           background-color: transparent;
+          color: var(--ink);
+          box-shadow: inset 0 0 0 1px var(--ink);
+          transition: background-color .2s, color .2s, box-shadow .2s;
+
+          &:hover {
+            background-color: var(--red);
+            color: #fff;
+            box-shadow: inset 0 0 0 1px var(--red);
+          }
         }
       }
     }
 
     .container {
-      background-color: var(--bg-panel);
+      background-color: var(--paper);
 
       .el-divider {
         --el-bg-color: transparent;
+        --el-border-color: var(--rule);
+
+        .el-divider__text {
+          color: var(--muted);
+          font-family: var(--mono);
+        }
       }
 
       .oauth-login {
@@ -299,13 +361,21 @@ const qqLogin = async () => {
           align-items: center;
           width: 80px;
           margin-top: auto;
+          font-family: var(--mono);
+          color: var(--muted);
 
           .qq-login {
-            font-family: var(--font-serif);
+            font-family: var(--sans);
             font-size: 24px;
-            color: var(--accent);
+            font-weight: 800;
+            color: var(--red);
             cursor: pointer;
             margin-bottom: 8px;
+            transition: color .2s;
+
+            &:hover {
+              color: var(--hot);
+            }
           }
         }
       }
@@ -316,11 +386,11 @@ const qqLogin = async () => {
 
 <style lang="scss">
 .el-popover.el-popper {
-  background-color: var(--bg-panel);
+  background-color: var(--paper);
   padding: 0;
 
   .el-popper__arrow:before {
-    background-color: transparent;
+    background-color: var(--paper);
   }
 }
 </style>

@@ -132,7 +132,7 @@
 </template>
 
 <script setup lang="ts">
-import {nextTick, onMounted, reactive, ref, watch} from "vue";
+import {nextTick, reactive, ref, watch} from "vue";
 import {
   type Article,
   articleDelete, type ArticleDeleteRequest,
@@ -203,13 +203,6 @@ const articleListRequest = reactive<ArticleListRequest>({
 
 const route = useRoute()
 const router = useRouter()
-
-onMounted(() => {
-  articleListRequest.title = route.query.title as string || null
-  articleListRequest.abstract = route.query.abstract as string || null
-  page.value = Number(route.query.page) || 1
-  page_size.value = Number(route.query.page_size) || 10
-})
 
 const getArticleTableData = async () => {
   if (articleListRequest.title === "") {

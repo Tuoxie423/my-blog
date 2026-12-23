@@ -114,8 +114,10 @@ const handleDelete = async (id: number) => {
       margin-bottom: 10px;
 
       .name {
-        font-family: var(--font-serif);
+        font-family: var(--sans);
         font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -.01em;
         color: var(--ink);
       }
 
@@ -123,6 +125,7 @@ const handleDelete = async (id: number) => {
         margin-left: auto;
         font-family: var(--font-mono);
         font-size: 12px;
+        font-weight: 400;
         color: var(--ink-3);
       }
     }

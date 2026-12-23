@@ -63,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import {nextTick, onMounted, reactive, ref, watch} from "vue";
+import {nextTick, reactive, ref, watch} from "vue";
 import {useRoute, useRouter} from "vue-router";
 import {
   type Login,
@@ -86,12 +86,6 @@ const userLoginListRequest = reactive<UserLoginListRequest>({
 
 const route = useRoute()
 const router = useRouter()
-
-onMounted(() => {
-  userLoginListRequest.uuid = route.query.uuid as string || null
-  page.value = Number(route.query.page) || 1
-  page_size.value = Number(route.query.page_size) || 10
-})
 
 const getUserLoginTableData = async () => {
   if (userLoginListRequest.uuid === "") {

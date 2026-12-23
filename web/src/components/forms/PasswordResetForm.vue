@@ -99,7 +99,15 @@ const submitForm = async () => {
   .el-form {
     .el-form-item {
       .button-group {
-        margin-left: auto;
+        margin-left: 0;
+        width: 100%;
+        display: flex;
+        gap: 10px;
+
+        .el-button {
+          flex: 1;
+          margin-left: 0;
+        }
       }
     }
   }

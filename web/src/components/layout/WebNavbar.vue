@@ -153,6 +153,9 @@ const menuList: MenuItem[] = [
         .el-menu-item {
           border-bottom: none;
           background-color: transparent;
+          font-family: var(--sans);
+          font-weight: 700;
+          letter-spacing: -.01em;
         }
       }
     }
@@ -178,7 +181,7 @@ const menuList: MenuItem[] = [
         height: 36px;
         border: 1px solid var(--line);
         background: transparent;
-        color: var(--ink-2);
+        color: var(--ink);
         cursor: pointer;
         transition: border-color 0.2s ease, color 0.2s ease;
 
@@ -206,8 +209,10 @@ const menuList: MenuItem[] = [
 
     .mobile-menu-item {
       padding: 16px 24px;
-      font-family: var(--font-serif);
+      font-family: var(--sans);
       font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -.02em;
       color: var(--ink);
       text-decoration: none;
       border-bottom: 1px solid var(--line);

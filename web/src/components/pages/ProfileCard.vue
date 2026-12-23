@@ -80,8 +80,9 @@ const handleTagClick = (tag: string) => {
       }
 
       .value {
-        font-family: var(--font-mono);
+        font-family: var(--sans);
         font-size: 14px;
+        font-weight: 500;
         color: var(--ink);
         text-align: right;
         word-break: break-all;
@@ -108,23 +109,26 @@ const handleTagClick = (tag: string) => {
       .tag {
         font-family: var(--font-mono);
         font-size: 13px;
-        color: var(--ink-2);
-        border: 1px solid var(--line);
+        font-weight: 600;
+        color: #fff;
+        background: var(--red);
+        border: 1px solid var(--red);
         padding: 4px 10px;
         cursor: pointer;
-        transition: border-color 0.2s ease, color 0.2s ease;
+        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 
         .num {
           margin-left: 4px;
-          color: var(--ink-3);
+          color: rgba(255, 255, 255, .8);
         }
 
         &:hover {
           border-color: var(--ink);
-          color: var(--accent);
+          background: var(--ink);
+          color: var(--paper);
 
           .num {
-            color: var(--accent);
+            color: var(--paper);
           }
         }
       }

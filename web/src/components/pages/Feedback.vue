@@ -104,7 +104,7 @@ const submitForm = async () => {
       }
 
       .content {
-        font-family: var(--font-mono);
+        font-family: var(--sans);
         font-size: 14px;
         color: var(--ink);
         margin: 0 0 8px;
@@ -117,8 +117,9 @@ const submitForm = async () => {
       }
 
       .reply {
-        font-family: var(--font-serif);
+        font-family: var(--sans);
         font-size: 14px;
+        font-weight: 600;
         color: var(--ink-2);
         border-left: 3px solid var(--accent);
         padding-left: 12px;

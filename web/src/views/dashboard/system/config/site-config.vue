@@ -574,18 +574,6 @@ const handleCreateFooterLink = async (footerLink: FooterLink) => {
       }
     }
 
-    .carousel-item {
-      display: flex;
-      padding: 20px;
-      max-width: 400px;
-
-      .el-image {
-        height: 160px;
-        margin-right: 20px;
-        margin-bottom: 20px;
-        margin-left: auto;
-      }
-    }
   }
 }
 </style>

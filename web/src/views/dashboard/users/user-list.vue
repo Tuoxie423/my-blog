@@ -94,7 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import {nextTick, onMounted, reactive, ref, watch} from "vue";
+import {nextTick, reactive, ref, watch} from "vue";
 import {useLayoutStore} from "@/stores/layout";
 import {ElMessage} from "element-plus";
 import {useRoute, useRouter} from "vue-router";
@@ -132,13 +132,6 @@ const userListRequest = reactive<UserListRequest>({
 
 const route = useRoute()
 const router = useRouter()
-
-onMounted(() => {
-  userListRequest.uuid = route.query.uuid as string || null
-  userListRequest.register = route.query.register as string || null
-  page.value = Number(route.query.page) || 1
-  page_size.value = Number(route.query.page_size) || 10
-})
 
 const getTime = (date: Date): string => {
   const time = new Date(date)
@@ -193,21 +186,14 @@ const handleFreeze = async (id: number, freeze: boolean) => {
   const userOperationRequest: UserOperation = {
     id: id,
   }
-  if (freeze) {
-    const res = await userUnfreeze(userOperationRequest)
-    if (res.code === 0) {
-      ElMessage.success(res.msg)
-    }
-    userFreezeVisible.value = false
-    layoutStore.state.shouldRefreshUserTable = true
-  } else {
-    const res = await userFreeze(userOperationRequest)
-    if (res.code === 0) {
-      ElMessage.success(res.msg)
-    }
-    userFreezeVisible.value = false
-    layoutStore.state.shouldRefreshUserTable = true
+  const res = freeze
+      ? await userUnfreeze(userOperationRequest)
+      : await userFreeze(userOperationRequest)
+  if (res.code === 0) {
+    ElMessage.success(res.msg)
   }
+  userFreezeVisible.value = false
+  layoutStore.state.shouldRefreshUserTable = true
 }
 
 watch(() => layoutStore.state.shouldRefreshUserTable, (newVal) => {

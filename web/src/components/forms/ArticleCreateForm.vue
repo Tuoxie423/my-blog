@@ -57,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import {defineProps, nextTick, reactive, ref} from "vue";
+import {nextTick, reactive, ref} from "vue";
 import {ElMessage, type InputInstance} from "element-plus";
 import {articleCreate, type ArticleCreateRequest} from "@/api/article";
 import {useLayoutStore} from "@/stores/layout";

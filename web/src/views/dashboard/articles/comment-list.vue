@@ -108,7 +108,7 @@
 </template>
 
 <script setup lang="ts">
-import {nextTick, onMounted, reactive, ref, watch} from "vue";
+import {nextTick, reactive, ref, watch} from "vue";
 import {
   type Comment,
   commentDelete, type CommentDeleteRequest,
@@ -164,14 +164,6 @@ const commentListRequest = reactive<CommentListRequest>({
 
 const route = useRoute()
 const router = useRouter()
-
-onMounted(() => {
-  commentListRequest.article_id = route.query.article_id as string || null
-  commentListRequest.user_uuid = route.query.user_uuid as string || null
-  commentListRequest.content = route.query.content as string || null
-  page.value = Number(route.query.page) || 1
-  page_size.value = Number(route.query.page_size) || 10
-})
 
 const getCommentTableData = async () => {
   if (commentListRequest.article_id === "") {

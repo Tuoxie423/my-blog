@@ -28,13 +28,5 @@ export const useTagStore = defineStore('tag', () => {
         localStorage.setItem('tags', JSON.stringify(newTags));
     }, {deep: true});
 
-    const addTag = (newTag: Tag) => {
-        state.value.tags.push(newTag);
-    };
-
-    const removeTag = (tagName: string) => {
-        state.value.tags = state.value.tags.filter(tag => tag.name !== tagName);
-    };
-
-    return {state, addTag, removeTag};
+    return {state};
 });

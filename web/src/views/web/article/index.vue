@@ -49,8 +49,6 @@ import {type Article, articleInfoByID} from "@/api/article";
 import router from "@/router";
 import {computed, ref} from "vue";
 import {MdPreview, MdCatalog} from 'md-editor-v3';
-import 'md-editor-v3/lib/style.css';
-import 'md-editor-v3/lib/preview.css';
 import WebNavbar from "@/components/layout/WebNavbar.vue";
 import {articleIsLike, articleLike, type ArticleLikeRequest} from "@/api/article";
 import {useUserStore} from "@/stores/user";
@@ -169,8 +167,10 @@ const handleLike = async () => {
           }
 
           .abstract {
-            font-family: var(--font-serif);
+            font-family: var(--sans);
             font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -.015em;
             line-height: 1.6;
             color: var(--ink-2);
             border-left: 3px solid var(--accent);
@@ -214,6 +214,7 @@ const handleLike = async () => {
               margin-left: 20px;
               margin-right: 8px;
               cursor: pointer;
+              color: var(--ink);
             }
           }
         }

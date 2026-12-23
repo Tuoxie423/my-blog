@@ -95,7 +95,9 @@ watch(() => layoutStore.state.shouldRefreshCommentList, (newVal) => {
     margin-bottom: 24px;
 
     .title {
-      font-family: var(--font-serif);
+      font-family: var(--sans);
+      font-weight: 800;
+      letter-spacing: -.03em;
       font-size: 28px;
       display: flex;
       align-items: center;
@@ -112,6 +114,7 @@ watch(() => layoutStore.state.shouldRefreshCommentList, (newVal) => {
       .count {
         font-family: var(--font-mono);
         font-size: 13px;
+        font-weight: 500;
         color: var(--ink-3);
       }
     }

@@ -119,12 +119,15 @@ initializeTimer();
       gap: 8px;
 
       .name {
-        font-family: var(--font-serif);
+        font-family: var(--sans);
         font-size: 28px;
+        font-weight: 900;
+        letter-spacing: -.055em;
+        color: var(--ink);
       }
 
       .description {
-        font-family: var(--font-mono);
+        font-family: var(--sans);
         font-size: 13px;
         color: var(--ink-3);
       }
@@ -136,10 +139,10 @@ initializeTimer();
       gap: 20px;
 
       .el-link {
-        font-family: var(--font-mono);
+        font-family: var(--sans);
         font-size: 13px;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
+        font-weight: 600;
+        letter-spacing: 0.01em;
         color: var(--ink-2);
       }
     }

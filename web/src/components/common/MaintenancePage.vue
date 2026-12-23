@@ -12,7 +12,15 @@
         </el-icon>
       </button>
 
-      <img class="mark" src="/favicon.svg" alt=""/>
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" fill="var(--red)"/>
+        <g stroke="var(--paper)" stroke-width="6" stroke-linecap="square">
+          <line x1="32" y1="9" x2="32" y2="55"/>
+          <line x1="9" y1="32" x2="55" y2="32"/>
+          <line x1="15.7" y1="15.7" x2="48.3" y2="48.3"/>
+          <line x1="48.3" y1="15.7" x2="15.7" y2="48.3"/>
+        </g>
+      </svg>
 
       <h1 class="title">服务暂时不可用</h1>
       <p class="desc">
@@ -124,33 +132,34 @@ const retryNow = () => maintenance.retryNow()
   height: 32px;
   border: 1px solid var(--line);
   background: transparent;
-  color: var(--ink-3);
+  color: var(--ink);
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s;
 
   &:hover {
-    color: var(--ink);
-    border-color: var(--ink-3);
+    color: var(--red);
+    border-color: var(--ink);
   }
 }
 
 .mark {
+  display: block;
   width: 56px;
   height: 56px;
-  margin-bottom: 24px;
+  margin: 0 auto 24px;
 }
 
 .title {
   margin: 0 0 16px;
   font-family: var(--font-serif);
   font-size: 32px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-weight: 900;
+  letter-spacing: -0.035em;
 }
 
 .desc {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--sans);
   font-size: 14px;
   line-height: 1.9;
   color: var(--ink-2);
@@ -219,10 +228,11 @@ const retryNow = () => maintenance.retryNow()
   padding: 10px 28px;
   border: 1px solid var(--accent);
   background: var(--accent);
-  font-family: var(--font-mono);
+  font-family: var(--sans);
   font-size: 13px;
-  letter-spacing: 0.06em;
-  color: #fbfaf7;
+  font-weight: 700;
+  letter-spacing: .01em;
+  color: #fff;
   cursor: pointer;
   transition: opacity 0.15s;
 

@@ -83,6 +83,8 @@ getQuote()
             .quote-text {
               font-family: var(--font-serif);
               font-size: clamp(22px, 3vw, 32px);
+              font-weight: 700;
+              letter-spacing: -.025em;
               line-height: 1.5;
               margin: 0 0 16px;
               border-left: 3px solid var(--accent);
@@ -104,8 +106,10 @@ getQuote()
             margin-top: 20px;
             padding: 10px 20px;
             border: 1px solid var(--ink);
-            font-family: var(--font-mono);
+            font-family: var(--sans);
             font-size: 14px;
+            font-weight: 600;
+            letter-spacing: -.01em;
             color: var(--ink);
             text-decoration: none;
             transition: background-color 0.2s ease, color 0.2s ease;

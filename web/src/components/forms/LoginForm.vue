@@ -110,9 +110,7 @@ const submitForm = async () => {
   if (isValid) {
     const flag = await userStore.loginIn(loginFormData)
 
-    if (!flag) {
-      loginVerify()
-    } else {
+    if (flag) {
       layoutStore.state.loginVisible = false
       layoutStore.state.popoverVisible = false
     }

@@ -174,13 +174,15 @@ const handleItemClick = (item: HotItem) => {
                   width: 30px;
                   height: 30px;
                   flex-shrink: 0;
-                  border-radius: 8px;
+                  border-radius: 0;
                   object-fit: contain;
                 }
 
                 .name {
-                  font-family: var(--font-serif);
+                  font-family: var(--sans);
                   font-size: 26px;
+                  font-weight: 800;
+                  letter-spacing: -.04em;
                   transition: color 0.2s ease;
                   overflow: hidden;
                   text-overflow: ellipsis;
@@ -190,7 +192,7 @@ const handleItemClick = (item: HotItem) => {
 
               .arrow {
                 font-family: var(--font-mono);
-                color: var(--ink-3);
+                color: var(--red);
               }
             }
 
@@ -218,8 +220,10 @@ const handleItemClick = (item: HotItem) => {
                 }
 
                 .title {
-                  font-family: var(--font-mono);
+                  font-family: var(--sans);
                   font-size: 13px;
+                  font-weight: 600;
+                  letter-spacing: 0;
                   color: var(--ink-2);
                   overflow: hidden;
                   text-overflow: ellipsis;
@@ -302,8 +306,10 @@ const handleItemClick = (item: HotItem) => {
             }
 
             .title {
-              font-family: var(--font-serif);
+              font-family: var(--sans);
               font-size: 19px;
+              font-weight: 600;
+              letter-spacing: -.015em;
               line-height: 1.4;
               flex: 1;
               transition: color 0.2s ease;

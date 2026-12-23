@@ -112,14 +112,15 @@ const handleTagClick = (tag: string) => {
 
           .tag {
             font-family: var(--font-serif);
+            font-weight: 700;
             line-height: 1.25;
-            color: var(--ink);
+            color: var(--red);
             cursor: pointer;
             padding: 2px;
             transition: color 0.2s ease;
 
             &:hover {
-              color: var(--accent);
+              color: var(--hot);
             }
           }
         }

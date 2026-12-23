@@ -110,7 +110,7 @@
 </template>
 
 <script setup lang="ts">
-import {nextTick, onMounted, reactive, ref, watch} from "vue";
+import {nextTick, reactive, ref, watch} from "vue";
 import {useLayoutStore} from "@/stores/layout";
 import {ElMessage} from "element-plus";
 import {useRoute, useRouter} from "vue-router";
@@ -159,11 +159,6 @@ const feedbackListRequest = reactive<PageInfo>({
 
 const route = useRoute()
 const router = useRouter()
-
-onMounted(() => {
-  page.value = Number(route.query.page) || 1
-  page_size.value = Number(route.query.page_size) || 10
-})
 
 const getFeedbackTableData = async () => {
   feedbackListRequest.page = page.value

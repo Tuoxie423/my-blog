@@ -194,8 +194,10 @@ const formatDate = (date: string): string => {
               min-width: 0;
 
               .content {
-                font-family: var(--font-serif);
+                font-family: var(--sans);
                 font-size: 20px;
+                font-weight: 600;
+                letter-spacing: -.01em;
                 line-height: 1.7;
                 color: var(--ink);
                 margin: 0;
@@ -213,9 +215,9 @@ const formatDate = (date: string): string => {
                 gap: 6px;
                 padding: 5px 12px;
                 border: 1px solid var(--line);
-                border-radius: 999px;
+                border-radius: 0;
                 background: transparent;
-                color: var(--ink-3);
+                color: var(--ink);
                 font-family: var(--font-mono);
                 font-size: 13px;
                 line-height: 1;

@@ -39,7 +39,7 @@
       </el-form-item>
 
       <el-form-item label="文章内容" prop="content">
-        <el-button @click="drawer = true" icon="EditPen">编辑内容</el-button>
+        <el-button @click="drawer = true" icon="Edit">编辑内容</el-button>
           <el-drawer v-model="drawer" :direction="direction" size="80%">
             <template #header>
               编辑内容
@@ -73,14 +73,13 @@
 </template>
 
 <script setup lang="ts">
-import {defineProps, nextTick, reactive, ref} from "vue";
+import {nextTick, reactive, ref} from "vue";
 import {type DrawerProps, ElMessage, type InputInstance} from "element-plus";
 import {type Article, articleUpdate, type ArticleUpdateRequest} from "@/api/article";
 import {imageUpload} from "@/api/image";
 import {useLayoutStore} from "@/stores/layout";
 import type {Hit} from "@/api/common";
 import {MdEditor} from 'md-editor-v3';
-import 'md-editor-v3/lib/style.css';
 
 const props = defineProps<{
   article: Hit<Article>;
