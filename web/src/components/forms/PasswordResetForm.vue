@@ -57,7 +57,7 @@ const passwordResetFormData = reactive<UserResetPasswordRequest>({
   new_password: '',
 })
 
-const rules = reactive<FormRules<UserResetPasswordRequest>>({
+const rules: FormRules<UserResetPasswordRequest> = {
   password: [{
     required: true,
     min: 8,
@@ -72,23 +72,18 @@ const rules = reactive<FormRules<UserResetPasswordRequest>>({
     trigger: 'change',
     message: '密码的长度应为8~16位'
   }]
-})
+}
 
 const submitForm = async () => {
-  const isValid: boolean = await new Promise((resolve) => {
-    passwordResetForm.value?.validate((valid: boolean) => {
-      resolve(valid)
-    })
-  })
+  const isValid = await passwordResetForm.value?.validate().catch(() => false)
 
   if (isValid) {
     const res = await userResetPassword(passwordResetFormData)
     if (res.code === 0) {
       ElMessage.success(res.msg)
       layoutStore.state.passwordResetVisible = false
-      router.push({name: "index"}).then(
-          userStore.reset
-      )
+      await router.push({name: "index"})
+      userStore.reset()
     }
   }
 }

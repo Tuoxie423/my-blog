@@ -16,12 +16,10 @@
       </div>
     </div>
 
-    <div class="divider"></div>
-
     <div class="tags-section">
       <span class="meta-label">文章标签</span>
       <div class="tags">
-        <span v-for="tag in tagCloudArray" :key="tag.tag" class="tag" @click="handleTagClick(tag.tag)">
+        <span v-for="tag in tags" :key="tag.tag" class="tag" @click="handleTagClick(tag.tag)">
           {{ tag.tag }}<span class="num">{{ tag.number }}</span>
         </span>
       </div>
@@ -31,25 +29,10 @@
 
 <script setup lang="ts">
 import {useWebsiteStore} from "@/stores/website";
-import {articleTags, type ArticleTag} from "@/api/article";
-import {ref} from "vue";
+import {useArticleTags} from "@/components/pages/useArticleTags";
 
 const websiteStore = useWebsiteStore()
-
-const tagCloudArray = ref<ArticleTag[]>([])
-
-const getTags = async () => {
-  const res = await articleTags()
-  if (res.code === 0) {
-    tagCloudArray.value = res.data
-  }
-}
-
-getTags()
-
-const handleTagClick = (tag: string) => {
-  window.open("/search?tag=" + encodeURIComponent(tag))
-}
+const {tags, handleTagClick} = useArticleTags()
 </script>
 
 <style scoped lang="scss">
@@ -90,12 +73,11 @@ const handleTagClick = (tag: string) => {
     }
   }
 
-  .divider {
-    border-top: 1px solid var(--line-strong);
-    margin: 24px 0;
-  }
-
   .tags-section {
+    border-top: 1px solid var(--line-strong);
+    margin-top: 24px;
+    padding-top: 24px;
+
     .meta-label {
       display: block;
       margin-bottom: 16px;

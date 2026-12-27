@@ -3,14 +3,15 @@
     <el-container class="main-content">
       <div class="container">
         <el-main>
-          <div class="header rise">
-            <p class="meta-label">Murmurs</p>
+          <div class="header page-heading rise">
+            <p class="meta-label heading-label">Murmurs</p>
             <h1 class="title">碎碎念</h1>
             <p class="sub">共 {{ murmurs.length }} 条 · 按时间倒序</p>
           </div>
 
           <ol class="timeline">
-            <li v-for="m in murmurs" :key="m.id" class="entry">
+            <li v-for="m in murmurs" :key="m.id" class="entry"
+                v-memo="[m, m.likes, m.is_liked, pending.has(m.id)]">
               <time class="date">{{ formatDate(m.created_at) }}</time>
               <div class="body">
                 <p class="content">{{ m.content }}</p>
@@ -41,77 +42,52 @@
 import {murmurAll, murmurLike, murmurLiked, type MurmurWithLiked} from "@/api/murmur";
 import {useUserStore} from "@/stores/user";
 import {useLayoutStore} from "@/stores/layout";
-import {ref, watch} from "vue";
+import {reactive, ref, watch} from "vue";
 
 const userStore = useUserStore()
 const layoutStore = useLayoutStore()
 const murmurs = ref<MurmurWithLiked[]>([])
-const pending = ref<Set<number>>(new Set())
+const pending = reactive(new Set<number>())
+let revision = 0
 
-const isLoggedIn = () => userStore.state.userInfo.id !== 0
+// 公开列表只取一次，与当前账号的赞同记录并行加载。
+const list = murmurAll().then(res =>
+  res.code === 0 ? (res.data ?? []).map(m => ({...m, is_liked: false})) : [],
+  () => [],
+)
 
-const mergeLiked = (ids: number[]) => {
-  const likedSet = new Set(ids)
-  murmurs.value.forEach(m => {
-    m.is_liked = likedSet.has(m.id)
+watch(() => userStore.state.userInfo.id, async (id, _, onCleanup) => {
+  const version = revision
+  onCleanup(() => {
+    revision++
+    pending.clear()
   })
-}
 
-const getMurmurs = async () => {
-  // 列表与"我赞同过的"并行请求；未登录不请求后者
-  const [listRes, likedRes] = await Promise.all([
-    murmurAll(),
-    isLoggedIn() ? murmurLiked() : Promise.resolve(null),
-  ])
-
-  if (listRes.code === 0) {
-    murmurs.value = listRes.data.map(m => ({
-      ...m,
-      is_liked: false,
-    }))
-    if (likedRes && likedRes.code === 0) {
-      mergeLiked(likedRes.data)
-    }
+  const [items, liked] = await Promise.all([list, id ? murmurLiked().catch(() => null) : null])
+  if (version !== revision) return
+  const ids = new Set(liked?.code === 0 ? liked.data : [])
+  murmurs.value = items
+  for (const item of murmurs.value) {
+    item.is_liked = ids.has(item.id)
   }
-}
-
-getMurmurs()
-
-// 登录 / 退出后同步赞同状态
-watch(() => userStore.state.userInfo.id, async (id) => {
-  if (id === 0) {
-    murmurs.value.forEach(m => {
-      m.is_liked = false
-    })
-    return
-  }
-  const res = await murmurLiked()
-  if (res.code === 0) {
-    mergeLiked(res.data)
-  }
-})
+}, {immediate: true})
 
 const handleAgree = async (m: MurmurWithLiked) => {
-  if (!isLoggedIn()) {
+  if (!userStore.isLoggedIn) {
     layoutStore.state.popoverVisible = true
     layoutStore.state.loginVisible = true
     return
   }
 
-  if (pending.value.has(m.id)) {
-    return
-  }
-
-  pending.value.add(m.id)
-  try {
-    const res = await murmurLike({murmur_id: m.id})
-    if (res.code === 0) {
-      // 以后端返回的最终状态为准
-      m.is_liked = res.data.is_liked
-      m.likes = res.data.likes
-    }
-  } finally {
-    pending.value.delete(m.id)
+  if (pending.has(m.id)) return
+  const version = revision
+  pending.add(m.id)
+  const res = await murmurLike({murmur_id: m.id}).catch(() => null)
+  if (version !== revision) return
+  pending.delete(m.id)
+  if (res?.code === 0) {
+    m.is_liked = res.data.is_liked
+    m.likes = res.data.likes
   }
 }
 
@@ -134,35 +110,6 @@ const formatDate = (date: string): string => {
       .el-main {
         .header {
           margin-bottom: 40px;
-          padding-bottom: 32px;
-          border-bottom: 1px solid var(--line-strong);
-
-          .meta-label {
-            margin-bottom: 16px;
-
-            &::before {
-              content: '';
-              display: inline-block;
-              width: 24px;
-              height: 1px;
-              background: var(--accent);
-              margin-right: 12px;
-              vertical-align: middle;
-            }
-          }
-
-          .title {
-            font-size: clamp(40px, 6vw, 72px);
-            line-height: 1;
-            margin: 0 0 16px;
-          }
-
-          .sub {
-            font-family: var(--font-mono);
-            font-size: 14px;
-            color: var(--ink-3);
-            margin: 0;
-          }
         }
 
         .timeline {
@@ -194,6 +141,7 @@ const formatDate = (date: string): string => {
               min-width: 0;
 
               .content {
+                overflow-wrap: anywhere;
                 font-family: var(--sans);
                 font-size: 20px;
                 font-weight: 600;
@@ -229,12 +177,7 @@ const formatDate = (date: string): string => {
                   font-variant-numeric: tabular-nums;
                 }
 
-                &:hover:not(:disabled) {
-                  color: var(--accent);
-                  border-color: var(--accent);
-                }
-
-                &.agreed {
+                &:hover:not(:disabled), &.agreed {
                   color: var(--accent);
                   border-color: var(--accent);
                 }
@@ -253,11 +196,11 @@ const formatDate = (date: string): string => {
 }
 
 @media (max-width: 768px) {
-  .murmur .main-content {
-    padding: 0 16px;
+  .murmur .main-content .container .el-main {
+    padding-inline: 16px;
 
     .timeline .entry {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 8px;
 
       .date {

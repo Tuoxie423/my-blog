@@ -1,5 +1,5 @@
 <template>
-  <div class="system-config">
+  <div class="single-config">
     <el-col :span="12">
       <div class="info">
         <div class="title">
@@ -8,7 +8,6 @@
         <div class="content">
           <el-form
               :model="systemInfo"
-              :validate-on-rule-change="false"
               label-width="auto"
               style="max-width: 400px"
           >
@@ -40,7 +39,8 @@
 </template>
 
 <script setup lang="ts">
-import {ref, watch} from "vue";
+import {ref} from 'vue'
+import {useConfigForm} from './useConfigForm'
 import {type System, getSystem, updateSystem} from "@/api/config";
 
 const systemInfo = ref<System>({
@@ -61,46 +61,5 @@ const ossTypeOptions =[
   },
 ]
 
-const getSystemInfo = async () => {
-  const res = await getSystem()
-  if (res.code === 0) {
-    systemInfo.value = res.data
-  }
-}
-
-getSystemInfo()
-
-const shouldRefreshInfo = ref(false)
-watch(() => shouldRefreshInfo.value, (newVal) => {
-  if (newVal) {
-    getSystemInfo()
-    shouldRefreshInfo.value = false
-  }
-})
-
-const updateSystemInfo = async () => {
-  const res = await updateSystem(systemInfo.value)
-  if (res.code === 0) {
-    ElMessage.success(res.msg)
-  } else {
-    shouldRefreshInfo.value = true
-  }
-}
+const updateSystemInfo = useConfigForm(systemInfo, getSystem, updateSystem)
 </script>
-
-<style scoped lang="scss">
-.system-config {
-  display: flex;
-
-  .info {
-    .title {
-      border-left: 3px solid var(--accent);
-      padding-left: 10px;
-    }
-
-    .content {
-      margin: 20px;
-    }
-  }
-}
-</style>

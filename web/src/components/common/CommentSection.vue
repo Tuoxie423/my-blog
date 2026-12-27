@@ -1,39 +1,24 @@
 <template>
-  <div class="comment-section">
-    <div class="header">
-      <el-row class="title">评论<span class="count">{{ totalCount }}</span></el-row>
-    </div>
-
-    <div class="editor">
-      <template v-if="userStore.isLoggedIn">
-        <el-input
-            v-model="content"
-            type="textarea"
-            :rows="3"
-            maxlength="320"
-            show-word-limit
-            placeholder="写下你的评论..."
-        />
-        <div class="actions">
-          <el-button type="primary" @click="submitComment">发表评论</el-button>
-        </div>
-      </template>
-      <span v-else class="login-tip">登录后参与评论</span>
-    </div>
-
-    <div class="list">
-      <comment-item v-if="comments.length" :comments="comments"/>
-      <div v-else class="empty">还没有评论，来抢沙发吧</div>
-    </div>
-  </div>
+  <section class="comment-section" aria-labelledby="comments-title">
+    <h2 id="comments-title">评论<span class="count">{{ totalCount }}</span></h2>
+    <comment-composer v-if="userStore.isLoggedIn" :article-id="articleId" @sent="getComments"/>
+    <button v-else class="login-tip" type="button" @click="openLogin">
+      登录后参与讨论 <ArrowUpRight :size="16" aria-hidden="true"/>
+    </button>
+    <comment-item v-if="comments.length" :comments="comments" @changed="updateComments"/>
+    <p v-else class="empty">还没有评论，来抢沙发吧</p>
+  </section>
 </template>
 
 <script setup lang="ts">
-import {computed, ref, watch} from "vue";
-import {commentCreate, commentInfoByArticleID, type Comment} from "@/api/comment";
+import {computed, watch} from "vue";
+import {ArrowUpRight} from "lucide-vue-next";
+import {commentInfoByArticleID, type Comment} from "@/api/comment";
+import {useCommentList} from "@/components/pages/useCommentList";
 import {useUserStore} from "@/stores/user";
 import {useLayoutStore} from "@/stores/layout";
 import CommentItem from "@/components/common/CommentItem.vue";
+import CommentComposer from "@/components/common/CommentComposer.vue";
 
 const props = defineProps<{
   articleId: string
@@ -42,111 +27,75 @@ const props = defineProps<{
 const userStore = useUserStore()
 const layoutStore = useLayoutStore()
 
-const comments = ref<Comment[]>([])
-const content = ref('')
+const {comments, getComments, updateComments} = useCommentList(() => commentInfoByArticleID(props.articleId))
+watch(() => props.articleId, getComments, {immediate: true})
 
-const getComments = async () => {
-  const res = await commentInfoByArticleID(props.articleId)
-  if (res.code === 0) {
-    comments.value = res.data
-  }
-}
-
-getComments()
-
-// 递归统计评论总数（含回复）
 const countComments = (list: Comment[]): number =>
-    list.reduce((sum, c) => sum + 1 + countComments(c.children || []), 0)
+    list.reduce((sum, c) => sum + 1 + (c.children?.length ? countComments(c.children) : 0), 0)
 
 const totalCount = computed(() => countComments(comments.value))
 
-const submitComment = async () => {
-  if (!content.value.trim()) {
-    ElMessage.warning('请输入评论内容')
-    return
-  }
-  const res = await commentCreate({
-    article_id: props.articleId,
-    p_id: null,
-    content: content.value,
-  })
-  if (res.code === 0) {
-    ElMessage.success(res.msg)
-    content.value = ''
-    getComments()
-  }
+const openLogin = () => {
+  layoutStore.state.popoverVisible = true
+  layoutStore.state.loginVisible = true
 }
-
-watch(() => layoutStore.state.shouldRefreshCommentList, (newVal) => {
-  if (newVal) {
-    getComments()
-    layoutStore.state.shouldRefreshCommentList = false
-  }
-})
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 .comment-section {
   margin-top: 48px;
   border-top: 1px solid var(--line-strong);
   padding-top: 28px;
+}
 
-  .header {
-    margin-bottom: 24px;
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 22px;
+  font-size: 28px;
+  letter-spacing: -.03em;
+}
 
-    .title {
-      font-family: var(--sans);
-      font-weight: 800;
-      letter-spacing: -.03em;
-      font-size: 28px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
+h2::before {
+  content: '';
+  width: 20px;
+  height: 2px;
+  background: var(--accent);
+}
 
-      &::before {
-        content: '';
-        flex-shrink: 0;
-        width: 20px;
-        height: 2px;
-        background: var(--accent);
-      }
+.count {
+  align-self: flex-start;
+  margin: 3px 0 0 -4px;
+  font: 700 14px var(--mono);
+  color: var(--hot);
+}
 
-      .count {
-        font-family: var(--font-mono);
-        font-size: 13px;
-        font-weight: 500;
-        color: var(--ink-3);
-      }
-    }
-  }
+.login-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  font: 600 15px var(--sans);
+  color: var(--hot);
+  cursor: pointer;
+}
 
-  .editor {
-    margin-bottom: 32px;
+.login-tip:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 
-    .actions {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 12px;
-    }
+.comment-tree {
+  margin-top: 4px;
+}
 
-    .login-tip {
-      display: block;
-      padding: 16px;
-      border: 1px dashed var(--line);
-      color: var(--ink-3);
-      font-family: var(--font-mono);
-      font-size: 13px;
-    }
-  }
-
-  .list {
-    .empty {
-      padding: 40px 0;
-      text-align: center;
-      color: var(--ink-3);
-      font-family: var(--font-mono);
-      font-size: 14px;
-    }
-  }
+.empty {
+  padding: 28px 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
 }
 </style>

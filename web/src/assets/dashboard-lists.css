@@ -1,0 +1,220 @@
+/* 后台列表共用的标题与筛选区。窄屏时按钮和查询字段分别换行。 */
+.dashboard .dashboard-list {
+    min-width: 0;
+    container-type: inline-size;
+}
+
+/* 按需加载时选择列自带 14px 内边距，保持与其他列相同的 12px 对齐。 */
+.dashboard .el-table-column--selection .cell {
+    padding-inline: 12px;
+}
+
+.dashboard .dashboard-list > .title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    font-size: 24px;
+}
+
+.dashboard .dashboard-list > .title .list-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.dashboard .dashboard-list > .title .list-actions > .el-button {
+    margin: 0;
+}
+
+.dashboard .list-filters {
+    container-type: inline-size;
+    padding: 14px;
+    margin-bottom: 20px;
+    border: 1px solid var(--line);
+}
+
+.dashboard .list-filters .el-form {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+}
+
+.dashboard .list-filters .el-form-item {
+    margin: 0;
+    min-width: 0;
+}
+
+.dashboard .list-filters .el-form-item:not(:last-child) {
+    flex: 0 1 272px;
+}
+
+.dashboard .list-filters .el-input,
+.dashboard .list-filters .el-select {
+    width: 100%;
+}
+
+@container (max-width: 580px) {
+    .dashboard .list-filters .el-form-item:not(:last-child) {
+        flex-basis: 100%;
+    }
+
+    .dashboard .list-filters .el-form-item__label {
+        width: 84px;
+        justify-content: flex-start;
+    }
+}
+
+@container (max-width: 265px) {
+    .dashboard .list-filters .el-form-item {
+        display: block;
+        width: 100%;
+    }
+
+    .dashboard .list-filters .el-form-item__label {
+        height: auto;
+        line-height: 1.5;
+        margin-bottom: 6px;
+    }
+
+    .dashboard .list-filters .el-button {
+        width: 100%;
+    }
+}
+
+.dashboard .dashboard-list > .el-table {
+    border: 1px solid var(--line);
+}
+
+.dashboard .dashboard-list .cell {
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+
+.dashboard .dashboard-list .cell .el-link,
+.dashboard .dashboard-list .cell .el-tag {
+    max-width: 100%;
+    white-space: normal;
+}
+
+.dashboard .dashboard-list .cell .el-tag {
+    height: auto;
+    min-height: 24px;
+    line-height: 1.5;
+    padding-block: 2px;
+}
+
+.dashboard .dashboard-list .article-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.dashboard .image-list .cell .el-image {
+    display: block;
+    width: 76px;
+    height: 64px;
+}
+
+.dashboard .comment-list .cell .md-editor-preview-wrapper {
+    padding: 0;
+}
+
+.dashboard .comment-list .cell .md-editor-preview {
+    word-break: normal;
+    overflow-wrap: anywhere;
+}
+
+.dashboard .comment-list .cell .md-editor-preview table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.dashboard .comment-list .cell .md-editor-preview img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Element Plus 按所有列的最小宽度判定溢出。放不下时，原表格逐行纵排，
+   保留表头、全选框、各行操作和现有选择状态。 */
+.dashboard .dashboard-list > .el-table--scrollable-x {
+    container-type: inline-size;
+}
+
+.dashboard .dashboard-list .el-table--scrollable-x .el-table__body-wrapper .el-scrollbar__view,
+.dashboard .dashboard-list .el-table--scrollable-x :is(.el-table__header, .el-table__body, .el-table__empty-block) {
+    width: 100% !important;
+}
+
+.dashboard .dashboard-list .el-table--scrollable-x :is(.el-table__header, .el-table__body),
+.dashboard .dashboard-list .el-table--scrollable-x .el-table__header > thead,
+.dashboard .dashboard-list .el-table--scrollable-x .el-table__header > thead > tr,
+.dashboard .dashboard-list .el-table--scrollable-x .el-table__body > tbody,
+.dashboard .dashboard-list .el-table--scrollable-x .el-table__row {
+    display: block;
+}
+
+.dashboard .dashboard-list .el-table--scrollable-x :is(.el-table__header, .el-table__body) > colgroup {
+    display: none;
+}
+
+.dashboard .dashboard-list .el-table--scrollable-x th.el-table__cell:not(.el-table-column--selection) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    padding: 0;
+}
+
+.dashboard .dashboard-list .el-table--scrollable-x th.el-table-column--selection {
+    display: flex;
+    align-items: center;
+}
+
+.dashboard .dashboard-list .el-table--scrollable-x th.el-table-column--selection::after {
+    content: '全选';
+}
+
+.dashboard .dashboard-list .el-table--scrollable-x .el-table__row {
+    padding: 10px 12px;
+}
+
+.dashboard .dashboard-list .el-table--scrollable-x .el-table__row + .el-table__row {
+    border-top: 1px solid var(--line);
+}
+
+.dashboard .dashboard-list .el-table--scrollable-x td.el-table__cell {
+    display: grid;
+    grid-template-columns: 6em minmax(0, 1fr);
+    gap: 4px 10px;
+    padding-block: 5px;
+    border-bottom: 0;
+}
+
+.dashboard .dashboard-list .el-table--scrollable-x td.el-table__cell::before {
+    content: var(--field-label);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 23px;
+}
+
+.dashboard .dashboard-list .el-table--scrollable-x td.el-table__cell > .cell {
+    min-width: 0;
+    padding: 0;
+}
+
+.dashboard .dashboard-list .el-table--scrollable-x td.el-table__cell > .cell:empty::after {
+    content: '—';
+    color: var(--muted);
+}
+
+@container (max-width: 440px) {
+    .dashboard .dashboard-list .el-table--scrollable-x td.el-table__cell.full-field {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

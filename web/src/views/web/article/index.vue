@@ -1,41 +1,40 @@
 <template>
   <div class="article">
     <web-navbar :noScroll="true"/>
-    <el-container class="main-content">
+    <el-container v-if="articleInfo" class="main-content">
       <div class="container">
-        <el-main>
-          <div class="info rise">
-            <h1 class="title">{{ articleInfo.title }}</h1>
-            <div class="meta">
-              <span class="category">{{ articleInfo.category }}</span>
-              <span>发布 {{ articleInfo.created_at }}</span>
-              <span>更新 {{ articleInfo.updated_at }}</span>
-            </div>
-            <div class="tags">
-              <el-tag v-for="item in articleInfo.tags" :key="item" effect="plain">{{ item }}</el-tag>
-            </div>
-            <div class="abstract">{{ articleInfo.abstract }}</div>
+        <header class="info rise">
+          <h1 class="title">{{ articleInfo.title }}</h1>
+          <div class="meta">
+            <span v-if="articleInfo.category" class="category">{{ articleInfo.category }}</span>
+            <span>发布 {{ articleInfo.created_at }}</span>
+            <span>更新 {{ articleInfo.updated_at }}</span>
           </div>
-          <MdPreview :id="mdID" :modelValue="articleInfo.content"/>
+          <div v-if="articleInfo.tags?.length" class="tags">
+            <el-tag v-for="item in articleInfo.tags" :key="item" effect="plain">{{ item }}</el-tag>
+          </div>
+          <div v-if="articleInfo.abstract" class="abstract">{{ articleInfo.abstract }}</div>
+        </header>
+
+        <el-main>
+          <MdPreview class="article-body" :id="mdID" :modelValue="articleInfo.content"/>
           <comment-section :article-id="articleID"/>
         </el-main>
 
         <el-aside>
-          <div class="aside-content">
-            <div class="catalog">
-              <el-row class="title">目录</el-row>
-              <MdCatalog :editorId="mdID" :scrollElement="scrollElement" :offsetTop="100" :scrollElementOffsetTop="80"/>
-            </div>
-            <div class="status">
-              <el-icon size="24">
-                <component is="View"/>
-              </el-icon>
-              {{ articleInfo.views }}
-              <el-icon size="24" @click="handleLike" :color="isLike ? 'var(--accent)' : 'inherit'">
-                <component is="Star" :fill="isLike ? 'currentColor' : 'none'"/>
-              </el-icon>
-              {{ articleInfo.likes }}
-            </div>
+          <div class="catalog">
+            <el-row class="title">目录</el-row>
+            <MdCatalog :editorId="mdID" :scrollElement="scrollElement" :offsetTop="100" :scrollElementOffsetTop="80"/>
+          </div>
+          <div class="status">
+            <span class="views">
+              <el-icon><component is="View"/></el-icon>浏览 {{ articleInfo.views }}
+            </span>
+            <button type="button" class="favorite" :aria-pressed="isLike" :disabled="pending"
+                    :aria-busy="pending" @click="handleLike">
+              <el-icon><component is="Star" :fill="isLike ? 'currentColor' : 'none'"/></el-icon>
+              {{ favoriteLabel }} {{ articleInfo.likes }}
+            </button>
           </div>
         </el-aside>
       </div>
@@ -45,199 +44,299 @@
 
 <script setup lang="ts">
 import {useRoute} from "vue-router";
-import {type Article, articleInfoByID} from "@/api/article";
+import {type Article, articleInfoByID, articleIsLike, articleLike} from "@/api/article";
 import router from "@/router";
-import {computed, ref} from "vue";
-import {MdPreview, MdCatalog} from 'md-editor-v3';
+import {computed, ref, watch} from "vue";
+import {MdPreview, MdCatalog} from '@/utils/markdown';
 import WebNavbar from "@/components/layout/WebNavbar.vue";
-import {articleIsLike, articleLike, type ArticleLikeRequest} from "@/api/article";
+import {useLayoutStore} from "@/stores/layout";
 import {useUserStore} from "@/stores/user";
 import CommentSection from "@/components/common/CommentSection.vue";
 
 const mdID = "md-id"
 
-const articleInfo = ref<Article>({
-  created_at: '',
-  updated_at: '',
-  cover: '',
-  title: '',
-  keyword: '',
-  category: '',
-  tags: [],
-  abstract: '',
-  content: '',
-  comments: 0,
-  views: 0,
-  likes: 0,
-})
-
 const scrollElement = document.documentElement
-
 const route = useRoute()
-
+const userStore = useUserStore()
+const layoutStore = useLayoutStore()
 const articleID = computed(() => route.params.id as string)
+const articleInfo = ref<Article>()
 
-const getArticleInfo = async () => {
-  const res = await articleInfoByID(articleID.value as string)
+watch(articleID, async (id, _, onCleanup) => {
+  articleInfo.value = undefined
+  if (!id) return
+  let active = true
+  onCleanup(() => { active = false })
+  const res = await articleInfoByID(id).catch(() => null)
+  if (!active || !res) return
   if (res.code === 0) {
     articleInfo.value = res.data
   } else {
     await router.push({name: "404"})
   }
-}
+}, {immediate: true})
 
-getArticleInfo()
+const viewerID = computed(() => userStore.isLoggedIn ? userStore.state.userInfo.id : null)
+const isLike = ref<boolean>()
+const pending = ref(false)
+const favoriteLabel = computed(() => {
+  if (isLike.value === undefined) return pending.value ? '查询中' : '重试查询'
+  return isLike.value ? '已收藏' : '收藏'
+})
 
-const isLike = ref(false)
-
-const getIsLikeInfo = async () => {
-  const req: ArticleLikeRequest = {
-    article_id: articleID.value as string
+// 切换账号或文章后，旧请求不能覆盖当前的收藏状态和数量。
+let revision = 0
+const loadFavorite = async () => {
+  const version = revision
+  pending.value = true
+  isLike.value = undefined
+  try {
+    const res = await articleIsLike({article_id: articleID.value})
+    if (version === revision && res.code === 0) isLike.value = res.data
+  } catch {
+    // 请求拦截器处理错误。状态未知时只允许重试查询。
+  } finally {
+    if (version === revision) pending.value = false
   }
-  const res = await articleIsLike(req)
-  if (res.code === 0) {
-    isLike.value = res.data
-  }
 }
 
-if (useUserStore().state.userInfo.role_id !== 0) {
-  getIsLikeInfo()
-}
+watch([articleID, viewerID], ([id, viewer], _, onCleanup) => {
+  onCleanup(() => { revision++ })
+  pending.value = false
+  isLike.value = false
+  if (id && viewer !== null) void loadFavorite()
+}, {immediate: true})
 
 const handleLike = async () => {
-  const req: ArticleLikeRequest = {
-    article_id: articleID.value as string
+  if (!userStore.isLoggedIn) {
+    layoutStore.state.popoverVisible = true
+    layoutStore.state.loginVisible = true
+    return
   }
-  const res = await articleLike(req)
-  if (res.code === 0) {
-    ElMessage.success(res.msg)
-    articleInfo.value.likes += isLike.value ? -1 : 1
+  if (pending.value || !articleInfo.value) return
+  if (isLike.value === undefined) return loadFavorite()
+
+  const version = revision
+  pending.value = true
+  try {
+    const res = await articleLike({article_id: articleID.value})
+    if (version !== revision || res.code !== 0) return
     isLike.value = !isLike.value
+    articleInfo.value.likes = Math.max(0, articleInfo.value.likes + (isLike.value ? 1 : -1))
+    ElMessage.success(res.msg)
+  } catch {
+    if (version === revision) isLike.value = undefined
+  } finally {
+    if (version === revision) pending.value = false
   }
 }
 </script>
 
 <style scoped lang="scss">
-.article {
-  .main-content {
-    margin-top: 70px;
+.main-content {
+  margin-top: 70px;
+  justify-content: center;
+}
+
+.container {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  grid-template-areas: "info sidebar" "body sidebar";
+  align-items: start;
+  column-gap: 20px;
+  max-width: 1400px;
+  width: 100%;
+  padding: 20px;
+}
+
+.info {
+  grid-area: info;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 28px;
+  margin-bottom: 28px;
+
+  .title {
+    font-size: clamp(28px, 4vw, 44px);
+    line-height: 1.25;
+    margin: 0 0 20px;
+  }
+
+  .meta {
     display: flex;
-    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-3);
+    margin-bottom: 16px;
 
-    .container {
-      display: flex;
-      max-width: 1400px;
-      width: 100%;
-
-      .el-main {
-        width: 70%;
-
-        .info {
-          border-bottom: 1px solid var(--line);
-          padding-bottom: 28px;
-          margin-bottom: 28px;
-
-          .title {
-            font-size: clamp(28px, 4vw, 44px);
-            line-height: 1.15;
-            margin: 0 0 20px;
-          }
-
-          .meta {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 20px;
-            font-family: var(--font-mono);
-            font-size: 13px;
-            color: var(--ink-3);
-            margin-bottom: 16px;
-
-            .category {
-              color: var(--accent);
-              letter-spacing: 0.06em;
-              text-transform: uppercase;
-            }
-          }
-
-          .tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 16px;
-          }
-
-          .abstract {
-            font-family: var(--sans);
-            font-size: 18px;
-            font-weight: 600;
-            letter-spacing: -.015em;
-            line-height: 1.6;
-            color: var(--ink-2);
-            border-left: 3px solid var(--accent);
-            padding-left: 16px;
-          }
-        }
-      }
-
-      .el-aside {
-        width: 30%;
-        padding-top: 20px;
-
-        .aside-content {
-          position: fixed;
-
-          .catalog {
-            width: 420px;
-            height: 70vh;
-            overflow: auto;
-            padding: 20px;
-            border: 1px solid var(--line);
-
-            .title {
-              font-size: 24px;
-              margin-bottom: 10px;
-            }
-          }
-
-          .status {
-            justify-content: center;
-            display: flex;
-            align-items: center;
-            padding: 20px;
-            border-left: 1px solid var(--line);
-            border-right: 1px solid var(--line);
-            border-bottom: 1px solid var(--line);
-            font-family: var(--font-mono);
-            color: var(--ink-2);
-
-            .el-icon {
-              margin-left: 20px;
-              margin-right: 8px;
-              cursor: pointer;
-              color: var(--ink);
-            }
-          }
-        }
-      }
+    .category {
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
     }
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+
+    .el-tag {
+      max-width: 100%;
+      height: auto;
+      min-height: 24px;
+      white-space: normal;
+      line-height: 1.5;
+    }
+  }
+
+  .abstract {
+    font-family: var(--sans);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -.015em;
+    line-height: 1.6;
+    color: var(--ink-2);
+    border-left: 3px solid var(--accent);
+    padding-left: 16px;
   }
 }
 
-@media (max-width: 768px) {
-  .article .main-content {
-    padding: 0 16px;
+.el-main {
+  grid-area: body;
+  min-width: 0;
+  padding: 0;
+}
 
-    .container {
-      flex-direction: column;
+.article-body {
+  :deep(.md-editor-preview-wrapper) {
+    padding-inline: 0;
+  }
 
-      .el-main {
-        width: 100%;
-      }
+  :deep(.md-editor-preview) {
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
 
-      .el-aside {
-        display: none;
-      }
+  :deep(figure) {
+    max-width: 100%;
+  }
+
+  :deep(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  :deep(th), :deep(td) {
+    min-width: 5em;
+    overflow-wrap: normal;
+  }
+}
+
+.el-aside {
+  grid-area: sidebar;
+  position: sticky;
+  top: 90px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100vh - 110px);
+  max-height: calc(100dvh - 110px);
+}
+
+.catalog {
+  height: 70vh;
+  overflow: auto;
+  padding: clamp(12px, 1.5vw, 20px);
+  border: 1px solid var(--line);
+
+  .title {
+    font-size: 24px;
+    margin-bottom: 10px;
+  }
+
+  :deep(.md-editor-catalog-link span) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 16px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-top: 0;
+  font: 14px var(--font-mono);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+
+  .views, .favorite {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+  }
+
+  .favorite {
+    cursor: pointer;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+
+    &:disabled {
+      cursor: wait;
     }
+
+    &:hover, &[aria-pressed="true"] {
+      color: var(--hot);
+    }
+  }
+
+  .el-icon {
+    flex-shrink: 0;
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 768px), (max-height: 320px) {
+  .container {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "info" "sidebar" "body";
+    padding-inline: 16px;
+  }
+
+  .info {
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+
+  .el-aside {
+    position: static;
+    max-height: none;
+  }
+
+  .catalog {
+    display: none;
+  }
+
+  .status {
+    justify-content: space-between;
+    padding-inline: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 12px;
   }
 }
 </style>

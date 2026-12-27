@@ -1,5 +1,5 @@
 <template>
-  <div class="jwt-config">
+  <div class="single-config">
     <el-col :span="12">
       <div class="info">
         <div class="title">
@@ -8,7 +8,6 @@
         <div class="content">
           <el-form
               :model="jwtInfo"
-              :validate-on-rule-change="false"
               label-width="auto"
               style="max-width: 400px"
           >
@@ -19,7 +18,7 @@
               <el-input @change="updateJwtInfo" v-model="jwtInfo.access_token_expiry_time"/>
             </el-form-item>
             <el-form-item label="刷新令牌密钥">
-              <el-input @change="updateJwtInfo" v-model.number="jwtInfo.refresh_token_secret" type="password"
+              <el-input @change="updateJwtInfo" v-model="jwtInfo.refresh_token_secret" type="password"
                         show-password/>
             </el-form-item>
             <el-form-item label="刷新令牌过期时间">
@@ -36,7 +35,8 @@
 </template>
 
 <script setup lang="ts">
-import {ref, watch} from "vue";
+import {ref} from 'vue'
+import {useConfigForm} from './useConfigForm'
 import {type Jwt, getJwt, updateJwt} from "@/api/config";
 
 const jwtInfo = ref<Jwt>({
@@ -47,46 +47,5 @@ const jwtInfo = ref<Jwt>({
   issuer: '',
 })
 
-const getJwtInfo = async () => {
-  const res = await getJwt()
-  if (res.code === 0) {
-    jwtInfo.value = res.data
-  }
-}
-
-getJwtInfo()
-
-const shouldRefreshInfo = ref(false)
-watch(() => shouldRefreshInfo.value, (newVal) => {
-  if (newVal) {
-    getJwtInfo()
-    shouldRefreshInfo.value = false
-  }
-})
-
-const updateJwtInfo = async () => {
-  const res = await updateJwt(jwtInfo.value)
-  if (res.code === 0) {
-    ElMessage.success(res.msg)
-  } else {
-    shouldRefreshInfo.value = true
-  }
-}
+const updateJwtInfo = useConfigForm(jwtInfo, getJwt, updateJwt)
 </script>
-
-<style scoped lang="scss">
-.jwt-config {
-  display: flex;
-
-  .info {
-    .title {
-      border-left: 3px solid var(--accent);
-      padding-left: 10px;
-    }
-
-    .content {
-      margin: 20px;
-    }
-  }
-}
-</style>

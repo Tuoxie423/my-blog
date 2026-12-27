@@ -3,14 +3,14 @@
     <div class="container">
       <div class="footer-top">
         <div class="brand">
-          <span class="name">{{ websiteStore.state.websiteInfo.title }}</span>
-          <span class="description">{{ websiteStore.state.websiteInfo.description }}</span>
+          <span class="name">{{ website.title }}</span>
+          <span class="description">{{ website.description }}</span>
         </div>
         <nav class="footer-links">
-          <el-link v-if="websiteStore.state.websiteInfo.github_url" :href="websiteStore.state.websiteInfo.github_url" target="_blank" :underline="false">
+          <el-link v-if="website.github_url" :href="website.github_url" target="_blank" :underline="false">
             GitHub
           </el-link>
-          <el-link v-if="websiteStore.state.websiteInfo.gitee_url" :href="websiteStore.state.websiteInfo.gitee_url" target="_blank" :underline="false">
+          <el-link v-if="website.gitee_url" :href="website.gitee_url" target="_blank" :underline="false">
             Gitee
           </el-link>
           <el-link v-for="item in footerLinkList" :key="item.title" :href="item.link" :underline="false">
@@ -21,18 +21,18 @@
 
       <div class="footer-bottom">
         <el-link class="filing" href="https://beian.miit.gov.cn/#/Integrated/index" target="_blank" :underline="false">
-          {{ websiteStore.state.websiteInfo.icp_filing }}
+          {{ website.icp_filing }}
         </el-link>
         <el-link v-if="securityRecordCode" class="filing" :href="`http://www.beian.gov.cn/portal/registerSystemInfo?recordcode=${securityRecordCode}`" target="_blank" :underline="false">
-          <img class="filing-icon" src="https://beian.mps.gov.cn/web/assets/logo01.6189a29f.png" alt="公安备案" />
-          {{ websiteStore.state.websiteInfo.public_security_filing }}
+          <img class="filing-icon" loading="lazy" decoding="async" @error="hideFilingIcon" src="https://beian.mps.gov.cn/web/assets/logo01.6189a29f.png" alt="公安备案" />
+          {{ website.public_security_filing }}
         </el-link>
-        <span v-else-if="websiteStore.state.websiteInfo.public_security_filing" class="filing">
-          <img class="filing-icon" src="https://beian.mps.gov.cn/web/assets/logo01.6189a29f.png" alt="公安备案" />
-          {{ websiteStore.state.websiteInfo.public_security_filing }}
+        <span v-else-if="website.public_security_filing" class="filing">
+          <img class="filing-icon" loading="lazy" decoding="async" @error="hideFilingIcon" src="https://beian.mps.gov.cn/web/assets/logo01.6189a29f.png" alt="公安备案" />
+          {{ website.public_security_filing }}
         </span>
-        <span class="meta-label">建站 {{ websiteStore.state.websiteInfo.created_at }} · 已运行 {{ elapsedTime }}</span>
-        <span class="version">{{ websiteStore.state.websiteInfo.version }}</span>
+        <span class="meta-label">建站 {{ website.created_at }} · 已运行 {{ elapsedTime }}</span>
+        <span class="version">{{ website.version }}</span>
       </div>
     </div>
   </footer>
@@ -40,15 +40,14 @@
 
 <script setup lang="ts">
 import {useWebsiteStore} from "@/stores/website";
-import {ref, computed} from "vue";
-import {onUnmounted} from "vue";
+import {ref, computed, watch} from "vue";
 import {type FooterLink, websiteFooterLink} from "@/api/website";
 
 const footerLinkList = ref<FooterLink[]>([])
 
 const getFooterLinkList = async () => {
-  const res = await websiteFooterLink()
-  if (res.code === 0) {
+  const res = await websiteFooterLink().catch(() => null)
+  if (res?.code === 0) {
     footerLinkList.value = res.data
   }
 }
@@ -56,40 +55,29 @@ const getFooterLinkList = async () => {
 getFooterLinkList()
 
 const websiteStore = useWebsiteStore()
+const website = computed(() => websiteStore.state.websiteInfo)
+const securityRecordCode = computed(() => website.value.public_security_filing?.replace(/\D/g, ''))
 
-// 从公安备案号里提取纯数字，作为跳转链接的 recordcode 参数
-const securityRecordCode = computed(() => {
-  const filing = websiteStore.state.websiteInfo.public_security_filing
-  return filing ? filing.replace(/\D/g, '') : ''
-})
+function hideFilingIcon(event: Event) {
+  (event.currentTarget as HTMLImageElement).hidden = true
+}
 
-let timerId: number | null = null;
-const elapsedTime = ref("");
-
-function updateElapsedTime() {
-  let creationDate = websiteStore.state.websiteInfo.created_at;
-  if (creationDate) {
-    let creationTimestamp = new Date(creationDate).getTime();
-    let currentTimestamp = new Date().getTime();
-    let totalDays = (currentTimestamp - creationTimestamp) / 1000 / (60 * 60 * 24);
-    let daysPassed = Math.floor(totalDays);
-    let hoursRemaining = Math.floor((totalDays - daysPassed) * 24);
-    let minutesRemaining = Math.floor((totalDays - daysPassed - (hoursRemaining / 24)) * 24 * 60);
-    let secondsRemaining = Math.floor((totalDays - daysPassed - (hoursRemaining / 24) - (minutesRemaining / 24 / 60)) * 24 * 60 * 60);
-    elapsedTime.value = `${daysPassed}天${hoursRemaining}时${minutesRemaining}分${secondsRemaining}秒`;
+const elapsedTime = ref('')
+watch(() => website.value.created_at, (date, _, onCleanup) => {
+  const start = Date.parse(date)
+  if (Number.isNaN(start)) {
+    elapsedTime.value = ''
+    return
   }
-}
 
-function initializeTimer() {
-  updateElapsedTime();
-  timerId = setInterval(updateElapsedTime, 1000);
-}
-
-onUnmounted(() => {
-  clearInterval(timerId as number);
-});
-
-initializeTimer();
+  const update = () => {
+    const seconds = Math.floor((Date.now() - start) / 1000)
+    elapsedTime.value = `${Math.floor(seconds / 86400)}天${Math.floor(seconds / 3600) % 24}时${Math.floor(seconds / 60) % 60}分${seconds % 60}秒`
+  }
+  update()
+  const timer = window.setInterval(update, 1000)
+  onCleanup(() => window.clearInterval(timer))
+}, {immediate: true})
 </script>
 
 <style scoped lang="scss">
@@ -97,6 +85,7 @@ initializeTimer();
   display: flex;
   justify-content: center;
   padding: 48px 24px;
+  overflow-wrap: anywhere;
   border-top: 1px solid var(--line-strong);
 
   .container {
@@ -114,6 +103,7 @@ initializeTimer();
     gap: 32px;
 
     .brand {
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -134,6 +124,7 @@ initializeTimer();
     }
 
     .footer-links {
+      min-width: 0;
       display: flex;
       flex-wrap: wrap;
       gap: 20px;
@@ -182,6 +173,7 @@ initializeTimer();
 
 @media (max-width: 768px) {
   .web-footer {
+    padding: 32px 16px;
     .container {
       gap: 24px;
     }

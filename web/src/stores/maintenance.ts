@@ -1,5 +1,5 @@
 import {defineStore} from 'pinia'
-import {ref} from 'vue'
+import {onScopeDispose, ref} from 'vue'
 
 // 自动重试间隔（秒）与单次健康检查超时（毫秒）
 const RETRY_SECONDS = 60
@@ -12,7 +12,7 @@ export const useMaintenanceStore = defineStore('maintenance', () => {
     const countdown = ref(0)
 
     let countdownTimer: ReturnType<typeof setInterval> | null = null
-    let checkingLock = false
+    let active: AbortController | undefined
 
     const healthUrl = () => {
         const base = import.meta.env.VITE_BASE_API || '/api'
@@ -28,12 +28,12 @@ export const useMaintenanceStore = defineStore('maintenance', () => {
 
     // 主动探测后端是否恢复；恢复后整页刷新，重新走一遍初始化
     const checkNow = async () => {
-        if (checkingLock) return
-        checkingLock = true
+        if (checking.value) return
         checking.value = true
         clearCountdown()
 
         const controller = new AbortController()
+        active = controller
         const abortTimer = setTimeout(() => controller.abort(), CHECK_TIMEOUT)
         let recovered = false
         try {
@@ -46,10 +46,11 @@ export const useMaintenanceStore = defineStore('maintenance', () => {
             recovered = false
         } finally {
             clearTimeout(abortTimer)
-            checkingLock = false
             checking.value = false
         }
 
+        if (active !== controller) return
+        active = undefined
         if (recovered) {
             offline.value = false
             window.location.reload()
@@ -77,9 +78,11 @@ export const useMaintenanceStore = defineStore('maintenance', () => {
         startCountdown()
     }
 
-    const retryNow = () => {
-        void checkNow()
-    }
+    onScopeDispose(() => {
+        clearCountdown()
+        active?.abort()
+        active = undefined
+    })
 
-    return {offline, checking, countdown, markOffline, retryNow}
+    return {offline, checking, countdown, markOffline, retryNow: checkNow}
 })

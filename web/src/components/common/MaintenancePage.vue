@@ -39,11 +39,11 @@
       </div>
 
       <div class="actions">
-        <button class="retry" type="button" :disabled="checking" @click="retryNow">
-          {{ checking ? '正在连接…' : '立即重试' }}
+        <button class="retry" type="button" :disabled="maintenance.checking" @click="maintenance.retryNow">
+          {{ maintenance.checking ? '正在连接…' : '立即重试' }}
         </button>
         <span class="countdown">
-          {{ checking ? '正在检测服务状态' : `${countdown} 秒后自动重试` }}
+          {{ maintenance.checking ? '正在检测服务状态' : `${maintenance.countdown} 秒后自动重试` }}
         </span>
       </div>
     </div>
@@ -51,7 +51,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed, ref, onUnmounted} from 'vue'
 import {useMaintenanceStore} from '@/stores/maintenance'
 import {useThemeStore} from '@/stores/theme'
 
@@ -81,12 +81,20 @@ const openMail = () => {
 }
 
 const copied = ref(false)
+let timer: number | undefined
+let disposed = false
+onUnmounted(() => {
+  disposed = true
+  window.clearTimeout(timer)
+})
 const copyMail = async () => {
   if (!email.value) return
   try {
     await navigator.clipboard.writeText(email.value)
+    if (disposed) return
     copied.value = true
-    setTimeout(() => {
+    window.clearTimeout(timer)
+    timer = window.setTimeout(() => {
       copied.value = false
     }, 2000)
   } catch {
@@ -94,10 +102,6 @@ const copyMail = async () => {
     openMail()
   }
 }
-
-const checking = computed(() => maintenance.checking)
-const countdown = computed(() => maintenance.countdown)
-const retryNow = () => maintenance.retryNow()
 </script>
 
 <style scoped lang="scss">
@@ -188,6 +192,8 @@ const retryNow = () => maintenance.retryNow()
 }
 
 .contact {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 0;
   border: none;
   background: none;

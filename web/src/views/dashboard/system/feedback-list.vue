@@ -1,62 +1,45 @@
 <template>
-  <div class="feedback-list">
+  <div class="feedback-list dashboard-list">
     <div class="title">
       <el-row>反馈列表</el-row>
-      <el-button-group>
-        <el-button type="danger" icon="Delete" @click="feedbackBulkDeleteVisible = true;handleIdsToDelete()">
+      <div class="list-actions" role="group">
+        <el-button type="danger" icon="Delete" @click="confirmDelete()">
           批量删除
         </el-button>
-
-        <el-dialog
-            v-model="feedbackBulkDeleteVisible"
-            width="500"
-            align-center
-            destroy-on-close
-        >
-          <template #header>
-            删除反馈
-          </template>
-          您已选中 [{{ idsToDelete.length }}] 项资源，删除后将无法恢复，是否确认删除？
-          <template #footer>
-            <el-button type="primary" @click="handleBulkDelete(idsToDelete)">
-              确定
-            </el-button>
-            <el-button @click="feedbackBulkDeleteVisible = false">取消</el-button>
-          </template>
-        </el-dialog>
-      </el-button-group>
+      </div>
     </div>
 
     <el-table
+        :cell-style="tableFieldStyle"
         ref="multipleFeedbackTableRef"
-        :data="feedbackTableData"
-        :row-style="{height: '120px'}"
+        row-key="id"
+        :data="rows"
     >
-      <el-table-column type="selection" width="60"/>
-      <el-table-column label="用户" width="80">
-        <template #default="scope:{ row: Feedback, column: any, $index: number }">
-          <user-card-popover :uuid="scope.row.user_uuid"/>
+      <el-table-column type="selection" width="48"/>
+      <el-table-column label="用户" width="76">
+        <template #default="scope:{ row: Feedback }">
+          <user-card-popover :row="scope.row"/>
         </template>
       </el-table-column>
-      <el-table-column label="时间" width="150">
-        <template #default="scope:{ row: Feedback, column: any, $index: number }">
+      <el-table-column label="时间" width="128">
+        <template #default="scope:{ row: Feedback }">
           {{ getTime(scope.row.created_at) }}
         </template>
       </el-table-column>
-      <el-table-column prop="content" label="内容"/>
-      <el-table-column prop="reply" label="回复"/>
-      <el-table-column label="操作" width="180">
-        <template #default="scope:{ row: Feedback, column: any, $index: number }">
+      <el-table-column prop="content" label="内容" min-width="220" class-name="full-field"/>
+      <el-table-column prop="reply" label="回复" min-width="220" class-name="full-field"/>
+      <el-table-column label="操作" width="172" class-name="full-field">
+        <template #default="scope:{ row: Feedback }">
           <el-button
               v-if="scope.row.reply===''"
               type="primary"
-              @click="layoutStore.state.feedbackReplyVisible=true;feedbackInfo=scope.row"
+              @click="replyId = scope.row.id; feedbackReplyVisible = true"
           >
             回复
           </el-button>
           <el-button
               type="danger"
-              @click="feedbackDeleteVisible=true;feedbackInfo=scope.row"
+              @click="confirmDelete(scope.row.id)"
           >
             删除
           </el-button>
@@ -66,17 +49,15 @@
 
     <el-dialog
         v-model="feedbackReplyVisible"
+        class="form-dialog"
         width="500"
         align-center
         destroy-on-close
-        :before-close="feedbackReplyVisibleSynchronization"
     >
       <template #header>
         回复反馈
       </template>
-      <feedback-reply-form :id="feedbackInfo.id"/>
-      <template #footer>
-      </template>
+      <feedback-reply-form :key="replyId" :id="replyId" @saved="handleReply" @cancel="feedbackReplyVisible = false"/>
     </el-dialog>
 
     <el-dialog
@@ -88,9 +69,9 @@
       <template #header>
         删除反馈
       </template>
-      您已选中 [1] 项资源，删除后将无法恢复，是否确认删除？
+      您已选中 [{{ idsToDelete.length }}] 项资源，删除后将无法恢复，是否确认删除？
       <template #footer>
-        <el-button type="primary" @click="handleDelete(feedbackInfo.id)">
+        <el-button type="primary" @click="handleDelete">
           确定
         </el-button>
         <el-button @click="feedbackDeleteVisible = false">取消</el-button>
@@ -98,179 +79,66 @@
     </el-dialog>
 
     <el-pagination
+        :pager-count="5"
         :current-page="page"
-        :page-size="page_size"
-        :page-sizes="[10, 30, 50, 100]"
+        :page-size="pageSize"
+        :page-sizes="pageSizes"
         :total="total"
         layout="total, sizes, prev, pager, next, jumper"
-        @current-change="handleCurrentChange"
-        @size-change="handleSizeChange"
+        @current-change="changePage"
+        @size-change="changePageSize"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import {nextTick, reactive, ref, watch} from "vue";
-import {useLayoutStore} from "@/stores/layout";
+import {tableFieldStyle} from "@/utils/tableLayout";
+import {useDashboardList} from "@/utils/useDashboardList";
+import {ref, shallowRef} from "vue";
 import {ElMessage} from "element-plus";
-import {useRoute, useRouter} from "vue-router";
-import {type Feedback, feedbackDelete, type FeedbackDeleteRequest, feedbackList} from "@/api/feedback";
-import type {PageInfo} from "@/api/common";
+import {type Feedback, feedbackDelete, type FeedbackReplyRequest, feedbackList} from "@/api/feedback";
 import FeedbackReplyForm from "@/components/forms/FeedbackReplyForm.vue";
 import UserCardPopover from "@/components/common/UserCardPopover.vue";
 
-
-const multipleFeedbackTableRef = ref()
-const feedbackTableData = ref<Feedback[]>()
-const page = ref(1)
-const page_size = ref(10)
-const total = ref(0)
-
-const layoutStore = useLayoutStore()
-
-const feedbackBulkDeleteVisible = ref(false)
-let idsToDelete: number[]
-
-const handleIdsToDelete = () => {
-  idsToDelete = []
-
-  const rows: Feedback[] = multipleFeedbackTableRef.value.getSelectionRows()
-  rows.forEach(row => {
-    idsToDelete.push(row.id)
-  })
-}
-
-const handleBulkDelete = async (ids: number[]) => {
-  const requestData: FeedbackDeleteRequest = {
-    ids: ids
-  }
-  const res = await feedbackDelete(requestData)
-  if (res.code === 0) {
-    ElMessage.success(res.msg)
-  }
-  feedbackBulkDeleteVisible.value = false
-  layoutStore.state.shouldRefreshFeedbackTable = true
-}
-
-const feedbackListRequest = reactive<PageInfo>({
-  page: 1,
-  page_size: 10,
-})
-
-const route = useRoute()
-const router = useRouter()
-
-const getFeedbackTableData = async () => {
-  feedbackListRequest.page = page.value
-  feedbackListRequest.page_size = page_size.value
-
-  const table = await feedbackList(feedbackListRequest)
-
-  if (table.code === 0) {
-    feedbackTableData.value = table.data.list
-    total.value = table.data.total
-
-    await router.push({
-      path: router.currentRoute.value.path,
-      query: {
-        page: feedbackListRequest.page,
-        page_size: feedbackListRequest.page_size,
-      },
-    })
-  }
-}
-
-watch(() => route.query, (newQuery) => {
-  feedbackListRequest.page = Number(newQuery.page) || 1
-  feedbackListRequest.page_size = Number(newQuery.page_size) || 10
-}, {immediate: true})
-
-nextTick(() => {
-  getFeedbackTableData()
-})
-
-let feedbackInfo: Feedback
-const feedbackDeleteVisible = ref(false)
-
-const feedbackReplyVisible = ref(layoutStore.state.feedbackReplyVisible)
-watch(
-    () => layoutStore.state.feedbackReplyVisible,
-    (newValue) => {
-      feedbackReplyVisible.value = newValue
-    }
+const multipleFeedbackTableRef = ref<{getSelectionRows: () => Feedback[]}>()
+const {rows, total, page, pageSize, pageSizes, changePage, changePageSize, reload} = useDashboardList(
+    () => ({}),
+    feedbackList,
 )
 
-const feedbackReplyVisibleSynchronization = () => {
-  layoutStore.state.feedbackReplyVisible = false
+const replyId = ref(0)
+const feedbackReplyVisible = ref(false)
+const handleReply = ({id, reply}: FeedbackReplyRequest) => {
+  rows.value = rows.value.map(row => row.id === id ? {...row, reply} : row)
+  if (replyId.value === id) feedbackReplyVisible.value = false
 }
 
-const handleDelete = async (id: number) => {
-  let ids: number[] = []
-  ids.push(id)
+const feedbackDeleteVisible = ref(false)
+const idsToDelete = shallowRef<number[]>([])
 
-  const requestData: FeedbackDeleteRequest = {
-    ids: ids
+const confirmDelete = (id?: number) => {
+  idsToDelete.value = id === undefined
+      ? multipleFeedbackTableRef.value?.getSelectionRows().map(row => row.id) ?? []
+      : [id]
+  feedbackDeleteVisible.value = true
+}
+
+const handleDelete = async () => {
+  const ids = idsToDelete.value
+  if (!ids.length) {
+    feedbackDeleteVisible.value = false
+    return
   }
-
-  const res = await feedbackDelete(requestData)
+  const res = await feedbackDelete({ids})
+  feedbackDeleteVisible.value = false
   if (res.code === 0) {
     ElMessage.success(res.msg)
+    await reload()
   }
-  feedbackDeleteVisible.value = false
-  layoutStore.state.shouldRefreshFeedbackTable = true
 }
-
-watch(() => layoutStore.state.shouldRefreshFeedbackTable, (newVal) => {
-  if (newVal) {
-    getFeedbackTableData()
-    layoutStore.state.shouldRefreshFeedbackTable = false
-  }
-})
 
 const getTime = (date: Date): string => {
   const time = new Date(date)
   return time.toLocaleString()
 }
-
-const handleSizeChange = (val: number) => {
-  page_size.value = val
-  getFeedbackTableData()
-}
-
-const handleCurrentChange = (val: number) => {
-  page.value = val
-  getFeedbackTableData()
-}
 </script>
-
-<style scoped lang="scss">
-.feedback-list {
-  .title {
-    display: flex;
-    margin-bottom: 20px;
-
-    .el-row {
-      font-size: 24px;
-    }
-
-    .el-button-group {
-      margin-left: auto;
-      margin-top: auto;
-      margin-bottom: auto;
-
-      .el-button {
-        margin-left: 32px;
-      }
-    }
-  }
-
-  .el-table {
-    border: 1px solid var(--line);
-  }
-
-  .el-pagination {
-    display: flex;
-    justify-content: center;
-  }
-}
-</style>

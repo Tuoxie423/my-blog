@@ -1,12 +1,10 @@
 <template>
-  <div :class="{'web-navbar': true, show: isShow}">
+  <div class="web-navbar" :class="{show: isShow}">
     <div class="container">
       <logo/>
       <div class="web-menu">
         <el-menu mode="horizontal" :ellipsis="false" :router="true" :default-active="$route.path">
-          <template v-for="item in menuList">
-            <el-menu-item :index="item.name"><span>{{ item.title }}</span></el-menu-item>
-          </template>
+          <el-menu-item v-for="item in menuList" :key="item.name" :index="item.name"><span>{{ item.title }}</span></el-menu-item>
         </el-menu>
       </div>
       <div class="right-actions">
@@ -42,7 +40,6 @@
 import AuthPopover from "@/components/common/AuthPopover.vue";
 import Logo from "@/components/widgets/Logo.vue";
 import {ref, watch} from "vue";
-import {onUnmounted} from "vue";
 import {useThemeStore} from "@/stores/theme";
 
 const themeStore = useThemeStore()
@@ -55,30 +52,20 @@ const props = defineProps<{
 }>()
 
 function scroll() {
-  let top = document.documentElement.scrollTop
-  isShow.value = top >= 100;
+  isShow.value = document.documentElement.scrollTop >= 100
 }
 
-watch(() => props.noScroll, (noScroll) => {
+watch(() => props.noScroll, (noScroll, _, onCleanup) => {
   if (noScroll) {
     isShow.value = true
-    window.removeEventListener("scroll", scroll)
-  } else {
-    window.addEventListener("scroll", scroll)
-    scroll()
+    return
   }
+  scroll()
+  window.addEventListener('scroll', scroll, {passive: true})
+  onCleanup(() => window.removeEventListener('scroll', scroll))
 }, {immediate: true})
 
-onUnmounted(() => {
-  window.removeEventListener("scroll", scroll)
-})
-
-interface MenuItem {
-  title: string;
-  name: string;
-}
-
-const menuList: MenuItem[] = [
+const menuList = [
   {
     title: "首页",
     name: "/",
@@ -115,14 +102,15 @@ const menuList: MenuItem[] = [
   justify-content: center;
   width: 100%;
   position: fixed;
+  top: 0;
+  background: var(--bg-panel);
   z-index: 6;
   color: var(--ink-3);
   --el-menu-text-color: var(--ink-3);
+  /* Element Plus 的 el-icon 读取 --color。 */
   --color: var(--ink-3);
 
   &.show {
-    top: 0;
-    background-color: var(--bg-panel);
     color: var(--ink);
     --el-menu-text-color: var(--ink);
     --color: var(--ink);
@@ -140,6 +128,7 @@ const menuList: MenuItem[] = [
     .logo {
       height: 60px;
       width: auto;
+      min-width: 0;
     }
 
     .web-menu {
@@ -162,6 +151,7 @@ const menuList: MenuItem[] = [
 
     .right-actions {
       margin-left: auto;
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -202,12 +192,17 @@ const menuList: MenuItem[] = [
     top: 100%;
     left: 0;
     right: 0;
-    display: flex;
+    display: none;
+    max-height: calc(100vh - 68px);
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     flex-direction: column;
     background: var(--bg-panel);
     border-bottom: 1px solid var(--line-strong);
 
     .mobile-menu-item {
+      flex-shrink: 0;
       padding: 16px 24px;
       font-family: var(--sans);
       font-size: 20px;
@@ -235,8 +230,12 @@ const menuList: MenuItem[] = [
 }
 
 /* 移动端 */
-@media (max-width: 768px) {
+@media (max-width: 860px) {
   .web-navbar {
+    .mobile-menu {
+      display: flex;
+    }
+
     .container {
       .logo {
         width: auto;

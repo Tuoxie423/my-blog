@@ -322,46 +322,36 @@ const router = createRouter({
 
 export default router
 
-router.beforeEach((to, from, next) => {
-    const userStore = useUserStore()
-    const layoutStore = useLayoutStore()
-    userStore.initializeUserInfo().then(() => {
-        const isAuthenticated = userStore.isLoggedIn // 检查用户是否登录的逻辑
-        const isAdmin = userStore.isAdmin // 检查用户是否为管理员的逻辑
-        if (to.matched.some(record => record.meta.requiresAuth)) {
-            if (!isAuthenticated) {
-                ElMessageBox.confirm(
-                    '登录已过期，需要重新登录，是否跳转到登录页？', 'Warning', {
-                        cancelButtonText: '取消',
-                        confirmButtonText: '确定',
-                        type: 'warning',
-                    })
-                    .then(() => {
-                        router.push({name: 'index', replace: true}).then(() => {
-                            layoutStore.state.popoverVisible = true;
-                            layoutStore.state.loginVisible = true;
-                        });
-                    })
-                    .catch(() => {
-                        router.push({name: from.name as string}).then();
-                    });
-            } else if (to.matched.some(record => record.meta.requiresAdmin) && !isAdmin) {
-                ElMessageBox.confirm(
-                    '权限不足，请确认您的用户角色是否具备访问该页面的权限。', 'Warning', {
-                        confirmButtonText: '确定',
-                        type: 'warning',
-                    })
-                    .then(() => {
-                        router.push({name: from.name as string}).then();
-                    });
-            } else {
-                next(); // 继续访问
-            }
-        } else {
-            next(); // 不需要登录，继续访问
-        }
-    }).catch(() => {
-        // 后端不可用时放行，由全局维护页接管，避免路由卡死导致白屏
-        next()
-    })
-});
+router.beforeEach(async (to, from) => {
+    const user = useUserStore()
+    try {
+        await user.initializeUserInfo()
+    } catch {
+        // 后端不可用时由全局维护页接管。
+        return true
+    }
+    if (!to.meta.requiresAuth) return true
+    if (user.isLoggedIn && (!to.meta.requiresAdmin || user.isAdmin)) return true
+
+    const loginRequired = !user.isLoggedIn
+    const message = loginRequired
+        ? '登录已过期，需要重新登录，是否跳转到登录页？'
+        : '权限不足，请确认您的用户角色是否具备访问该页面的权限。'
+    try {
+        await ElMessageBox.confirm(message, 'Warning', {
+            cancelButtonText: '取消',
+            confirmButtonText: '确定',
+            type: 'warning',
+        })
+    } catch {
+        // 刷新或直接访问受限地址时没有上一页。
+        return from.name ? false : {name: 'index', replace: true}
+    }
+    if (!loginRequired && from.name) return false
+    if (loginRequired) {
+        const layout = useLayoutStore()
+        layout.state.popoverVisible = true
+        layout.state.loginVisible = true
+    }
+    return {name: 'index', replace: true}
+})

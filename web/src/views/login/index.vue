@@ -6,6 +6,7 @@
 </template>
 
 <script setup lang="ts">
+import {onScopeDispose} from 'vue'
 import {useRoute, useRouter} from "vue-router";
 import service, {type ApiResponse} from "@/utils/request";
 import type {LoginResponse} from "@/api/user";
@@ -16,38 +17,19 @@ ElMessage.info('登录中...')
 const route = useRoute();
 const router = useRouter();
 
-const flag = route.query.flag as string;
-const code = route.query.code as string;
-
-interface QQLoginRequest {
-  flag: string;
-  code: string;
-}
-const qqLogin = (data: QQLoginRequest): Promise<ApiResponse<LoginResponse>> => {
-  return service({
+const userStore = useUserStore()
+let active = true
+onScopeDispose(() => { active = false })
+const loginIn = async () => {
+  const res = await service.request<unknown, ApiResponse<LoginResponse>>({
     url: '/user/login',
     method: 'post',
-    params: data
-  });
-}
-
-const loginIn = async () => {
-  const qqLoginRequest: QQLoginRequest = {
-    flag: flag,
-    code: code,
-  }
-  const res = await qqLogin(qqLoginRequest)
-  if (res.code === 0) {
-    const userStore = useUserStore()
-    userStore.state.userInfo = res.data.user
-    userStore.state.accessToken = res.data.access_token
-    userStore.state.isUserLoggedInBefore = true
-    router.push({name: 'index'}).then(() => {
-      ElMessage.success(res.msg)
-    })
-  } else {
-    router.push({name: 'index'}).then()
-  }
+    params: {flag: route.query.flag, code: route.query.code}
+  }).catch(() => null)
+  if (!active || !res) return
+  if (res.code === 0) userStore.setSession(res.data)
+  await router.push({name: 'index'})
+  if (res.code === 0) ElMessage.success(res.msg)
 }
 
 loginIn()

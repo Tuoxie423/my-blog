@@ -28,7 +28,7 @@ import WebFooter from "@/components/layout/WebFooter.vue";
   }
 
   .code {
-    font-family: var(--font-serif);
+    font-family: var(--sans);
     font-weight: 900;
     font-size: clamp(120px, 28vw, 320px);
     line-height: 0.85;
@@ -44,7 +44,7 @@ import WebFooter from "@/components/layout/WebFooter.vue";
   }
 
   .back {
-    font-family: var(--font-mono);
+    font-family: var(--mono);
     font-size: 14px;
     color: var(--accent);
   }

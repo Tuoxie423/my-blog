@@ -7,17 +7,17 @@ import Components from 'unplugin-vue-components/vite'
 import {ElementPlusResolver} from 'unplugin-vue-components/resolvers'
 import type {ImportMetaEnv} from "./env";
 
-let env: Record<keyof ImportMetaEnv, string> = loadEnv("", process.cwd())
+const env: Record<keyof ImportMetaEnv, string> = loadEnv("", process.cwd())
 
 // https://vitejs.dev/config/
 export default defineConfig({
     plugins: [
         vue(),
         AutoImport({
-            resolvers: [ElementPlusResolver({importStyle: false})],
+            resolvers: [ElementPlusResolver()],
         }),
         Components({
-            resolvers: [ElementPlusResolver({importStyle: false})],
+            resolvers: [ElementPlusResolver()],
         }),
     ],
     resolve: {
@@ -39,16 +39,24 @@ export default defineConfig({
             },
         }
     },
+    css: {
+        preprocessorOptions: {scss: {api: 'modern'}}
+    },
     build: {
+        // 保留字体的 unicode-range，避免未使用的字形子集以 base64 进入首屏 CSS。
+        assetsInlineLimit(file) {
+            if (/\.woff2?$/.test(file)) return false
+        },
         chunkSizeWarningLimit: 1000,
         rollupOptions: {
             output: {
-                // 把大依赖拆成独立 chunk，可单独缓存、并行加载
                 manualChunks(id: string) {
-                    if (id.includes('node_modules')) {
-                        if (id.includes('element-plus')) return 'element-plus'
-                        if (id.includes('md-editor')) return 'md-editor'
+                    // 前台常用组件合并缓存。表格、上传和抽屉等大组件跟随后台路由加载。
+                    if (id.includes('/element-plus/theme-chalk/')) return 'element-plus'
+                    if (/\/element-plus\/es\/components\/(message|message-box|menu|menu-item|button|popover|avatar|link|icon|row|tag|input|container|pagination|select|dialog|card)\//.test(id)) {
+                        return 'element-plus'
                     }
+                    if (id.includes('/node_modules/highlight.js/')) return 'highlight'
                 }
             }
         }

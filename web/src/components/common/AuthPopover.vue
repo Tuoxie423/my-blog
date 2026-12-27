@@ -1,8 +1,8 @@
 <template>
   <div class="auth-popover">
-    <el-popover v-if="isLoggedIn" width="280" trigger="click">
+    <el-popover v-if="userStore.isLoggedIn" width="280" trigger="click">
       <template #reference>
-        <avatar :src="userStore.state.userInfo.avatar" :name="userStore.state.userInfo.username" :size="36"/>
+        <avatar :src="userStore.state.userInfo.avatar" :name="userStore.state.userInfo.username" :size="36" loading="eager"/>
       </template>
       <template #default>
         <div class="title">
@@ -24,9 +24,9 @@
       </template>
     </el-popover>
 
-    <el-popover v-else :visible="popoverVisible" width="280">
+    <el-popover v-else :visible="layoutStore.state.popoverVisible" width="280">
       <template #reference>
-        <el-avatar :size="36" :icon="User" src=""
+        <el-avatar :size="36" :icon="User"
                    @click="layoutStore.state.popoverVisible = !layoutStore.state.popoverVisible"/>
       </template>
       <template #default>
@@ -35,66 +35,18 @@
             <el-row>请登录以获取完整的功能体验。</el-row>
           </div>
           <div class="auth-button">
-            <div class="button-item">
-              <el-button class="login" icon="User" @click="layoutStore.state.loginVisible = true"/>
-              登录
+            <div v-for="dialog in dialogs" :key="dialog.key" class="button-item">
+              <el-button :icon="dialog.icon" @click="layoutStore.state[dialog.key] = true"/>
+              {{ dialog.label }}
               <el-dialog
-                  v-model="loginVisible"
+                  v-model="layoutStore.state[dialog.key]"
                   class="auth-dialog"
-                  width="500"
+                  :width="dialog.width"
                   destroy-on-close
                   align-center
-                  :before-close="loginVisibleSynchronization"
               >
-                <template #header>
-                  登录
-                </template>
-                <login-form/>
-                <template #footer>
-
-                </template>
-              </el-dialog>
-            </div>
-
-            <div class="button-item">
-              <el-button class="register" icon="Edit" @click="layoutStore.state.registerVisible = true"/>
-              注册
-              <el-dialog
-                  v-model="registerVisible"
-                  class="auth-dialog"
-                  width="640"
-                  destroy-on-close
-                  align-center
-                  :before-close="registerVisibleSynchronization"
-              >
-                <template #header>
-                  注册
-                </template>
-                <register-form/>
-                <template #footer>
-
-                </template>
-              </el-dialog>
-            </div>
-
-            <div class="button-item">
-              <el-button class="forgot-password" icon="Unlock" @click="layoutStore.state.forgotPasswordVisible = true"/>
-              找回密码
-              <el-dialog
-                  v-model="forgotPasswordVisible"
-                  class="auth-dialog"
-                  width="570"
-                  destroy-on-close
-                  align-center
-                  :before-close="forgotPasswordVisibleSynchronization"
-              >
-                <template #header>
-                  找回密码
-                </template>
-                <forgot-password-form/>
-                <template #footer>
-
-                </template>
+                <template #header>{{ dialog.label }}</template>
+                <component :is="dialog.form"/>
               </el-dialog>
             </div>
           </div>
@@ -116,79 +68,37 @@
 <script setup lang="ts">
 import {User} from "lucide-vue-next";
 import Avatar from "@/components/common/Avatar.vue";
-import {computed, ref, watch} from 'vue'
-import LoginForm from "@/components/forms/LoginForm.vue";
+import {defineAsyncComponent} from 'vue'
 import {useLayoutStore} from "@/stores/layout";
 import {ClickOutside as vClickOutside} from 'element-plus'
 import {useUserStore} from "@/stores/user";
-import router from "@/router";
-import {useRoute} from "vue-router";
-import RegisterForm from "@/components/forms/RegisterForm.vue";
-import ForgotPasswordForm from "@/components/forms/ForgotPasswordForm.vue";
+import {useRoute, useRouter} from "vue-router";
 import {qqLoginURL} from "@/api/base";
 
+const dialogs = [
+  {
+    key: 'loginVisible', label: '登录', icon: 'User', width: 500,
+    form: defineAsyncComponent(() => import('@/components/forms/LoginForm.vue')),
+  },
+  {
+    key: 'registerVisible', label: '注册', icon: 'Edit', width: 640,
+    form: defineAsyncComponent(() => import('@/components/forms/RegisterForm.vue')),
+  },
+  {
+    key: 'forgotPasswordVisible', label: '找回密码', icon: 'Unlock', width: 570,
+    form: defineAsyncComponent(() => import('@/components/forms/ForgotPasswordForm.vue')),
+  },
+] as const
 
 const userStore = useUserStore()
-const route = useRoute()
-const isLoggedIn = computed(() => userStore.isLoggedIn)
-const isInDashboard = route.matched.some(record => record.name === 'dashboard')
-const label = isInDashboard ? '返回首页' : '进入后台'
-const goIndexOrToDashboard = (() => {
-  if (isInDashboard) {
-    router.push({name: 'index'})
-  } else {
-    router.push({name: 'home'})
-  }
-})
-
 const layoutStore = useLayoutStore()
-
-const popoverVisible = ref(layoutStore.state.popoverVisible)
-watch(
-    () => layoutStore.state.popoverVisible,
-    (newValue) => {
-      popoverVisible.value = newValue;
-    }
-)
+const router = useRouter()
+const isInDashboard = useRoute().matched.some(record => record.name === 'dashboard')
+const label = isInDashboard ? '返回首页' : '进入后台'
+const goIndexOrToDashboard = () => router.push({name: isInDashboard ? 'index' : 'home'})
 
 const onClickOutside = () => {
   layoutStore.state.popoverVisible = false
-}
-
-const loginVisible = ref(layoutStore.state.loginVisible)
-watch(
-    () => layoutStore.state.loginVisible,
-    (newValue) => {
-      loginVisible.value = newValue
-    }
-)
-
-const loginVisibleSynchronization = () => {
-  layoutStore.state.loginVisible = false
-}
-
-const registerVisible = ref(layoutStore.state.registerVisible)
-watch(
-    () => layoutStore.state.registerVisible,
-    (newValue) => {
-      registerVisible.value = newValue
-    }
-)
-
-const registerVisibleSynchronization = () => {
-  layoutStore.state.registerVisible = false
-}
-
-const forgotPasswordVisible = ref(layoutStore.state.forgotPasswordVisible)
-watch(
-    () => layoutStore.state.forgotPasswordVisible,
-    (newValue) => {
-      forgotPasswordVisible.value = newValue
-    }
-)
-
-const forgotPasswordVisibleSynchronization = () => {
-  layoutStore.state.forgotPasswordVisible = false
 }
 
 const qqLogin = async () => {
@@ -211,13 +121,7 @@ const qqLogin = async () => {
     cursor: pointer;
     transition: background-color .2s, border-color .2s, color .2s;
 
-    .el-icon,
-    svg {
-      color: inherit;
-    }
-
     &:hover {
-      background: transparent;
       border-color: var(--ink);
       color: var(--red);
     }
@@ -236,7 +140,7 @@ const qqLogin = async () => {
     color: var(--ink);
 
     .el-row {
-      margin: auto auto;
+      margin: auto;
     }
   }
 
@@ -287,27 +191,12 @@ const qqLogin = async () => {
         &:hover {
           background-color: var(--ink);
           color: var(--paper);
-          box-shadow: inset 0 0 0 1px var(--ink);
         }
       }
     }
   }
 
-
-}
-
-.el-popover.el-popper {
   .default {
-    .title {
-      display: flex;
-      height: 60px;
-      color: var(--ink);
-
-      .el-row {
-        margin: auto auto;
-      }
-    }
-
     .auth-button {
       display: flex;
       justify-content: center;
@@ -339,8 +228,6 @@ const qqLogin = async () => {
     }
 
     .container {
-      background-color: var(--paper);
-
       .el-divider {
         --el-bg-color: transparent;
         --el-border-color: var(--rule);

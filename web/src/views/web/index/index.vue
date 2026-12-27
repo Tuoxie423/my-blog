@@ -5,7 +5,7 @@
         <el-main>
           <section class="daily rise">
             <div class="quote-block">
-              <p class="meta-label">今日一言</p>
+              <p class="meta-label heading-label">今日一言</p>
               <blockquote class="quote-text">「{{ quote }}」</blockquote>
               <p class="quote-author">—— 来自 UApiPro</p>
             </div>
@@ -14,7 +14,9 @@
             </router-link>
           </section>
 
-          <article-list/>
+          <el-card>
+            <article-list show-title/>
+          </el-card>
         </el-main>
 
         <el-aside>
@@ -36,8 +38,8 @@ import {ref} from "vue";
 const quote = ref('')
 
 const getQuote = async () => {
-  const res = await websiteYiyan()
-  if (res.code === 0) {
+  const res = await websiteYiyan().catch(() => null)
+  if (res?.code === 0) {
     quote.value = res.data
   }
 }
@@ -56,6 +58,7 @@ getQuote()
       display: flex;
       max-width: 1400px;
       width: 100%;
+      overflow-wrap: anywhere;
 
       .el-main {
         width: 70%;
@@ -66,20 +69,6 @@ getQuote()
           border-bottom: 1px solid var(--line-strong);
 
           .quote-block {
-            .meta-label {
-              margin-bottom: 16px;
-
-              &::before {
-                content: '';
-                display: inline-block;
-                width: 24px;
-                height: 1px;
-                background: var(--accent);
-                margin-right: 12px;
-                vertical-align: middle;
-              }
-            }
-
             .quote-text {
               font-family: var(--font-serif);
               font-size: clamp(22px, 3vw, 32px);
@@ -144,6 +133,7 @@ getQuote()
 
       .el-main {
         width: 100%;
+        padding-inline: 0;
       }
 
       .el-aside {

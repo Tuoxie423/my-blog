@@ -4,8 +4,9 @@
         v-if="currentLogo"
         class="logo-image"
         :src="currentLogo"
+        decoding="async"
         alt="logo"
-        @error="handleError"
+        @error="failedLogo = currentLogo"
     />
     <el-icon v-else class="logo-icon">
       <span class="logo-asterisk" aria-hidden="true">✳</span>
@@ -20,16 +21,11 @@ import {useWebsiteStore} from "@/stores/website";
 const websiteStore = useWebsiteStore()
 
 // 图片加载失败时回退到默认图标
-const failed = ref(false)
-
+const failedLogo = ref('')
 const currentLogo = computed(() => {
-  if (failed.value) return ''
-  return websiteStore.state.websiteInfo.logo || ''
+  const logo = websiteStore.state.websiteInfo.logo
+  return logo === failedLogo.value ? '' : logo
 })
-
-const handleError = () => {
-  failed.value = true
-}
 </script>
 
 <style scoped lang="scss">
@@ -55,6 +51,7 @@ const handleError = () => {
 
   .logo-image {
     height: 40px;
+    max-width: 100%;
     width: auto;
     object-fit: contain;
   }

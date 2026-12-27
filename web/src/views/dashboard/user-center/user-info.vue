@@ -42,7 +42,7 @@
           </el-form>
         </div>
       </div>
-      <div class="operation" v-if="userStore.state.userInfo.register === '邮箱'">
+      <div class="operation" v-if="userInfo.register === '邮箱'">
         <div class="title">
           <el-row>操作</el-row>
         </div>
@@ -50,30 +50,25 @@
           <el-button @click="layoutStore.state.passwordResetVisible = true">修改密码</el-button>
         </div>
         <el-dialog
-            v-model="passwordResetVisible"
+            v-model="layoutStore.state.passwordResetVisible"
             class="auth-dialog"
             width="500"
             align-center
             destroy-on-close
-            :before-close="passwordResetVisibleSynchronization"
         >
           <template #header>
             修改密码
           </template>
           <password-reset-form/>
-          <template #footer>
-          </template>
         </el-dialog>
       </div>
     </el-col>
     <el-col :span="12">
-      <div class="card">
-        <div class="title">
-          <el-row>用户卡片</el-row>
-        </div>
+      <div class="title">
+        <el-row>用户卡片</el-row>
       </div>
       <div class="content">
-        <user-card :key="cardKey" :uuid="userInfo.uuid" :user-card-info="null"/>
+        <user-card :user-card-info="userInfo"/>
       </div>
     </el-col>
   </div>
@@ -81,7 +76,8 @@
 
 <script setup lang="ts">
 import {useUserStore} from "@/stores/user";
-import {reactive, ref, watch} from "vue";
+import {useUserCardStore} from "@/stores/userCards";
+import {computed, reactive, ref} from "vue";
 import {userChangeInfo, type UserChangeInfoRequest} from "@/api/user";
 import type {FormInstance, FormRules} from "element-plus";
 import UserCard from "@/components/widgets/UserCard.vue";
@@ -92,7 +88,8 @@ import PasswordResetForm from "@/components/forms/PasswordResetForm.vue";
 const userStore = useUserStore()
 const layoutStore = useLayoutStore()
 
-const userInfo = ref(userStore.state.userInfo)
+const cardStore = useUserCardStore()
+const userInfo = computed(() => userStore.state.userInfo)
 
 const userChangeInfoForm = ref<FormInstance>()
 
@@ -102,7 +99,7 @@ const userChangeInfoFormData = reactive<UserChangeInfoRequest>({
   signature: userInfo.value.signature,
 })
 
-const rules = reactive<FormRules<UserChangeInfoRequest>>({
+const rules: FormRules<UserChangeInfoRequest> = {
   username: [{
     required:true,
     max:20,
@@ -119,82 +116,66 @@ const rules = reactive<FormRules<UserChangeInfoRequest>>({
     trigger: 'blur',
     message:'签名长度不应大于320位'
   }]
-})
-
-const cardKey = ref(0)
-
-const updateUserInfo = async () => {
-  const isValid: boolean = await new Promise((resolve) => {
-    userChangeInfoForm.value?.validate((valid: boolean) => {
-      resolve(valid)
-    })
-  })
-
-  if (isValid) {
-    const res = await userChangeInfo(userChangeInfoFormData)
-    if (res.code === 0) {
-      cardKey.value += 1
-    }
-  }
 }
 
-const passwordResetVisible = ref(layoutStore.state.passwordResetVisible)
-watch(
-    () => layoutStore.state.passwordResetVisible,
-    (newValue) => {
-      passwordResetVisible.value = newValue
-    }
-)
+const updateUserInfo = async () => {
+  const user = userInfo.value
+  const valid = await userChangeInfoForm.value?.validate().catch(() => false)
+  if (!valid || user !== userInfo.value) return
+  const res = await userChangeInfo({...userChangeInfoFormData})
+  if (res.code !== 0 || user !== userInfo.value) return
 
-const passwordResetVisibleSynchronization = () => {
-  layoutStore.state.passwordResetVisible = false
+  // 更新接口仅返回状态，以服务端实际保存的字段刷新个人信息和列表名片。
+  cardStore.invalidate(user.uuid)
+  await cardStore.load(user.uuid)
+  const card = cardStore.cards.get(user.uuid)
+  if (card && user === userInfo.value) Object.assign(user, card)
 }
 </script>
 
 <style scoped lang="scss">
 .user-info {
   display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  overflow-wrap: anywhere;
 
-  .info {
-    .title {
-      border-left: 3px solid var(--accent);
-      padding-left: 10px;
-    }
-
-    .content {
-      margin: 20px;
-
-      .el-form {
-        .el-form-item {
-          .el-image {
-            height: 50px;
-            width: 50px;
-          }
-        }
-      }
-    }
+  > .el-col {
+    flex: 1 1 360px;
+    min-width: 0;
+    max-width: 100%;
+    container: profile-column / inline-size;
   }
 
-  .operation {
-    .title {
-      border-left: 3px solid var(--accent);
-      padding-left: 10px;
-    }
-
-    .content {
-      margin: 20px;
-    }
+  .title {
+    border-left: 3px solid var(--accent);
+    padding-left: 10px;
   }
 
-  .card {
-    .title {
-      border-left: 3px solid var(--accent);
-      padding-left: 10px;
-    }
+  .info .content,
+  .operation .content {
+    margin: 20px;
+  }
+}
 
-    .content {
-      margin: 20px;
-    }
+@container profile-column (max-width: 420px) {
+  .user-info .info .content,
+  .user-info .operation .content {
+    margin-inline: 0;
+  }
+}
+
+@container profile-column (max-width: 360px) {
+  .info .el-form-item {
+    display: block;
+  }
+
+  .info :deep(.el-form-item__label-wrap) {
+    margin-left: 0 !important;
+  }
+
+  .info :deep(.el-form-item__content) {
+    line-height: 1.6;
   }
 }
 </style>

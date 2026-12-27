@@ -1,10 +1,8 @@
 <template>
-  <div id="app">
-    <el-config-provider :locale="zhCn">
-      <MaintenancePage v-if="maintenance.offline"/>
-      <router-view v-else/>
-    </el-config-provider>
-  </div>
+  <el-config-provider :locale="zhCn">
+    <MaintenancePage v-if="maintenance.offline"/>
+    <router-view v-else/>
+  </el-config-provider>
 </template>
 
 <script setup lang="ts">

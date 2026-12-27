@@ -1,5 +1,5 @@
 <template>
-  <div class="gaode-config">
+  <div class="single-config">
     <el-col :span="12">
       <div class="info">
         <div class="title">
@@ -8,7 +8,6 @@
         <div class="content">
           <el-form
               :model="gaodeInfo"
-              :validate-on-rule-change="false"
               label-width="auto"
               style="max-width: 400px"
           >
@@ -26,7 +25,8 @@
 </template>
 
 <script setup lang="ts">
-import {ref, watch} from "vue";
+import {ref} from 'vue'
+import {useConfigForm} from './useConfigForm'
 import {type Gaode, getGaode, updateGaode} from "@/api/config";
 
 const gaodeInfo = ref<Gaode>({
@@ -34,46 +34,5 @@ const gaodeInfo = ref<Gaode>({
   key: '',
 })
 
-const getGaodeInfo = async () => {
-  const res = await getGaode()
-  if (res.code === 0) {
-    gaodeInfo.value = res.data
-  }
-}
-
-getGaodeInfo()
-
-const shouldRefreshInfo = ref(false)
-watch(() => shouldRefreshInfo.value, (newVal) => {
-  if (newVal) {
-    getGaodeInfo()
-    shouldRefreshInfo.value = false
-  }
-})
-
-const updateGaodeInfo = async () => {
-  const res = await updateGaode(gaodeInfo.value)
-  if (res.code === 0) {
-    ElMessage.success(res.msg)
-  } else {
-    shouldRefreshInfo.value = true
-  }
-}
+const updateGaodeInfo = useConfigForm(gaodeInfo, getGaode, updateGaode)
 </script>
-
-<style scoped lang="scss">
-.gaode-config {
-  display: flex;
-
-  .info {
-    .title {
-      border-left: 3px solid var(--accent);
-      padding-left: 10px;
-    }
-
-    .content {
-      margin: 20px;
-    }
-  }
-}
-</style>

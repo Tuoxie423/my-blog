@@ -22,7 +22,7 @@
         </el-button>
         <el-button
             size="large"
-            @click="layoutStore.state.feedbackReplyVisible = false"
+            @click="emit('cancel')"
         >取消
         </el-button>
       </div>
@@ -34,10 +34,12 @@
 <script setup lang="ts">
 import {reactive} from 'vue';
 import {ElMessage} from "element-plus";
-import {useLayoutStore} from "@/stores/layout";
 import {feedbackReply, type FeedbackReplyRequest} from "@/api/feedback";
 
-const layoutStore = useLayoutStore()
+const emit = defineEmits<{
+  saved: [data: FeedbackReplyRequest]
+  cancel: []
+}>()
 
 const props = defineProps<{
   id: number;
@@ -49,23 +51,17 @@ const feedbackReplyFormData = reactive<FeedbackReplyRequest>({
 })
 
 const submitForm = async () => {
-  const res = await feedbackReply(feedbackReplyFormData)
+  const data = {...feedbackReplyFormData}
+  const res = await feedbackReply(data)
   if (res.code === 0) {
     ElMessage.success(res.msg)
-    layoutStore.state.shouldRefreshFeedbackTable = true
-    layoutStore.state.feedbackReplyVisible = false
+    emit('saved', data)
   }
 }
 </script>
 
 <style scoped lang="scss">
-.feedback-reply-form {
-  .el-form {
-    .el-form-item {
-      .button-group {
-        margin-left: auto;
-      }
-    }
-  }
+.button-group {
+  margin-left: auto;
 }
 </style>

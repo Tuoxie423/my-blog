@@ -1,18 +1,22 @@
 <template>
   <div class="dashboard-tag">
-    <el-tag
-        v-for="tag in tags"
-        :closable="tag.name!=='home'"
-        :key="tag.name"
-        :effect="route.name === tag.name?'light':'plain'"
-        type="info"
-        :class="{ 'is-current': route.name === tag.name }"
-        @close="handleClose(tag.name)"
-        @click="handleTag(tag.name)"
-    >
-      {{ tag.title }}
-    </el-tag>
-    <el-button class="close-button" size="small" @click="closeAllTags">
+    <div class="open-tags">
+      <div ref="tagRow" class="tag-row">
+        <el-tag
+            v-for="tag in store.state.tags"
+            :closable="tag.name!=='home'"
+            :key="tag.name"
+            :effect="route.name === tag.name?'light':'plain'"
+            type="info"
+            :class="{ 'is-current': route.name === tag.name }"
+            @close="handleClose(tag.name)"
+            @click="router.push({name: tag.name})"
+        >
+          {{ tag.title }}
+        </el-tag>
+      </div>
+    </div>
+    <el-button size="small" @click="closeAllTags">
       关闭全部
     </el-button>
   </div>
@@ -21,66 +25,66 @@
 <script lang="ts" setup>
 import {useTagStore} from "@/stores/tag";
 import {useRoute, useRouter} from "vue-router";
-import {computed} from "vue";
+import {onMounted, onUnmounted, ref, watch} from "vue";
 
 const route = useRoute()
 const store = useTagStore()
 const router = useRouter()
 
-const tags = computed(() => store.state.tags)
+const tagRow = ref<HTMLElement>()
+const showCurrentTag = () => {
+  tagRow.value?.querySelector('.is-current')?.scrollIntoView({block: 'nearest', inline: 'nearest'})
+}
+// 字体加载和侧栏展开都可能改变标签的可见范围。
+const resizeObserver = new ResizeObserver(showCurrentTag)
+onMounted(() => {
+  const row = tagRow.value
+  if (!row?.parentElement) return
+  resizeObserver.observe(row)
+  resizeObserver.observe(row.parentElement)
+})
+onUnmounted(() => resizeObserver.disconnect())
+watch(() => route.name, showCurrentTag, {flush: 'post'})
+
 const handleClose = (tagName: string) => {
-  const tags = store.state.tags;
+  const tags = store.state.tags
+  const index = tags.findIndex(tag => tag.name === tagName)
+  if (index < 0) return
 
-  // 如果要删除的 tag 不是当前路由，则直接删除
-  if (tagName !== route.name) {
-    store.state.tags = tags.filter(tag => tag.name !== tagName);
-    return;
-  }
-
-  // 如果要删除的 tag 是当前路由，先找到要删除的 tag 的索引
-  const index = tags.findIndex(tag => tag.name === tagName);
-
-  // 如果找到了该 tag
-  if (index !== -1) {
-    // 先删除该 tag
-    store.state.tags = tags.filter(tag => tag.name !== tagName);
-
-    // 计算要跳转的上一个 tag 的名称
-    const previousTag = index > 0 ? tags[index - 1].name : null;
-
-    // 跳转到上一个 tag 或默认路由
-    if (previousTag) {
-      router.push({name: previousTag});
-    } else {
-      router.push({name: 'home'});
-    }
+  tags.splice(index, 1)
+  if (route.name === tagName) {
+    router.push({name: tags[index - 1]?.name ?? 'home'})
   }
 }
-
-const handleTag = (tagName: string) => {
-  router.push({name: tagName})
-}
-
 
 const closeAllTags = () => {
-  store.state.tags = [
-    {
-      title: "主页",
-      name: "home"
-    }
-  ];
-  router.push({name: 'home'});
+  store.reset()
+  router.push({name: 'home'})
 }
 </script>
 
 <style scoped lang="scss">
 .dashboard-tag {
   display: flex;
+  gap: 6px;
+  align-items: center;
   margin-top: 5px;
   margin-bottom: 5px;
 
+  .open-tags {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .tag-row {
+    display: flex;
+    width: max-content;
+  }
+
   .el-tag {
-    font-size: 16px;
+    flex-shrink: 0;
+    font-size: clamp(13px, 1.5vw, 16px);
     margin-right: 5px;
     border-radius: 0;
     font-family: var(--mono);
@@ -100,16 +104,17 @@ const closeAllTags = () => {
   }
 
   .el-button {
-    font-size: 16px;
+    flex-shrink: 0;
+    font-size: clamp(13px, 1.5vw, 16px);
     margin-left: auto;
   }
 
-  .el-tag .el-tag__close {
+  .el-tag :deep(.el-tag__close) {
     color: var(--ink);
   }
 
-  .el-tag.is-current .el-tag__close,
-  .el-tag.is-current .el-tag__close:hover {
+  .el-tag.is-current :deep(.el-tag__close),
+  .el-tag.is-current :deep(.el-tag__close:hover) {
     color: #fff;
   }
 }

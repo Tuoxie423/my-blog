@@ -1,4 +1,4 @@
-<template xmlns="http://www.w3.org/1999/html">
+<template>
   <div class="home">
     <div class="header">
       <el-card class="user-card">
@@ -18,7 +18,7 @@
             快捷入口
           </el-row>
           <div class="button-group">
-            <div class="button-item" v-for="item in entranceList">
+            <div class="button-item" v-for="item in entranceList" :key="item.name">
               <el-button :icon="item.icon" :type="item.type" plain @click="handleClick(item)"/>
               {{ item.title }}
             </div>
@@ -34,15 +34,15 @@ import {useUserStore} from "@/stores/user";
 import {ref} from "vue";
 import {userWeather} from "@/api/user";
 import router from "@/router";
-import {type Tag, useTagStore} from "@/stores/tag";
+import {useTagStore} from "@/stores/tag";
 
 const userStore = useUserStore()
 
 const weatherInfo = ref('')
 
 const getWeatherInfo = async () => {
-  const res = await userWeather()
-  if (res.code === 0) {
+  const res = await userWeather().catch(() => null)
+  if (res?.code === 0) {
     weatherInfo.value = typeof res.data === 'string' ? res.data : JSON.stringify(res.data)
   }
 }
@@ -86,27 +86,20 @@ const entranceList: Entrance[] = [
 const tagStore = useTagStore()
 
 function handleClick(item: Entrance) {
-  const newTag: Tag = {
-    title: item.title,
-    name: item.name
-  }
-  const exists = tagStore.state.tags.some(tag => tag.name === newTag.name);
-  if (exists) {
-    return;
-  }
-  tagStore.state.tags.push(newTag);
-  router.push({name:item.name})
+  tagStore.add(item)
+  router.push({name: item.name})
 }
 </script>
 
 <style scoped lang="scss">
 .home {
+  overflow-wrap: anywhere;
   .header {
     margin-bottom: 20px;
 
     .user-card {
       .el-row {
-        font-size: 32px;
+        font-size: clamp(22px, 3vw, 32px);
         font-weight: 800;
         letter-spacing: -.03em;
       }
@@ -131,7 +124,10 @@ function handleClick(item: Entrance) {
       }
 
       .button-group {
-        display: flex;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+        max-width: 360px;
+        row-gap: 12px;
         margin-top: 20px;
         margin-bottom: 20px;
 
@@ -139,7 +135,7 @@ function handleClick(item: Entrance) {
           display: flex;
           flex-direction: column;
           align-items: center;
-          width: 80px;
+          white-space: nowrap;
           font-family: var(--sans);
           font-weight: 600;
           color: var(--ink);

@@ -22,18 +22,5 @@
   <body>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
-  <script>
-      fetch('/api/website/info')
-          .then(response => response.json())
-          .then(data => {
-              if (data.code === 0 && data.data) {
-                  document.title = data.data.title
-                  var icon = document.querySelector('link[rel="icon"]')
-                  if (data.data.logo) {
-                      icon.href = data.data.logo
-                  }
-              }
-          })
-  </script>
   </body>
 </html>

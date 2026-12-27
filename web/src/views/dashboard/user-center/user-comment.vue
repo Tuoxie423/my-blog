@@ -1,42 +1,24 @@
 <template>
   <div class="user-comment">
     <el-row class="title">我的评论</el-row>
-    <div class="table-data" v-for="item in userCommentTableData">
-      <div class="link">
-        <el-link :href="'/article/'+item.article_id">{{ item.article_id }}</el-link>
-      </div>
-      <div class="item">
-        <comment-item :comments="[item]"/>
-      </div>
-    </div>
+    <section v-for="item in comments" :key="item.id" class="discussion">
+      <router-link class="source" :to="{name: 'article', params: {id: item.article_id}}">
+        查看原文 <ArrowUpRight :size="15" aria-hidden="true"/>
+        <span>{{ item.article_id }}</span>
+      </router-link>
+      <comment-item :comments="[item]" @changed="updateComments"/>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import {ref, watch} from "vue";
+import {ArrowUpRight} from "lucide-vue-next";
 import CommentItem from "@/components/common/CommentItem.vue";
-import {type Comment, commentInfo} from "@/api/comment";
-import {useLayoutStore} from "@/stores/layout";
+import {useCommentList} from "@/components/pages/useCommentList";
+import {commentInfo} from "@/api/comment";
 
-
-const userCommentTableData = ref<Comment[]>()
-const getUserCommentTableData = async () => {
-  const table = await commentInfo()
-
-  if (table.code === 0) {
-    userCommentTableData.value = table.data
-  }
-}
-getUserCommentTableData()
-
-const layoutStore = useLayoutStore()
-
-watch(() => layoutStore.state.shouldRefreshCommentList, (newVal) => {
-  if (newVal) {
-    getUserCommentTableData()
-    layoutStore.state.shouldRefreshCommentList = false
-  }
-})
+const {comments, updateComments, getComments} = useCommentList(commentInfo)
+getComments()
 </script>
 
 <style scoped lang="scss">
@@ -46,18 +28,30 @@ watch(() => layoutStore.state.shouldRefreshCommentList, (newVal) => {
     font-size: 24px;
   }
 
-  .table-data {
-    display: flex;
-    border: 1px solid var(--line);
-    .link{
-      width: 200px;
-      display: flex;
-      .el-link{
-        text-align: center;
-      }
+  .discussion {
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+  }
+
+  .source {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    color: var(--hot);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
     }
-    .item{
-      width: 100%;
+
+    span {
+      font: 12px var(--mono);
+      color: var(--muted);
+      overflow-wrap: anywhere;
     }
   }
 }

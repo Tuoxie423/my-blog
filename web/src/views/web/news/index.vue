@@ -4,24 +4,24 @@
       <div class="container">
         <el-main>
           <!-- 概览：各平台热榜容器 -->
-          <template v-if="!currentType">
-            <div class="header rise">
-              <p class="meta-label">Hot Ranking</p>
+          <template v-if="!current">
+            <div class="header page-heading rise">
+              <p class="meta-label heading-label">Hot Ranking</p>
               <h1 class="title">热榜</h1>
               <p class="sub">{{ platforms.length }} 个平台 · 点击进入查看完整热搜</p>
             </div>
 
             <div class="platforms">
-              <div v-for="p in platforms" :key="p.type" class="platform-card" @click="openPlatform(p)">
+              <div v-for="p in platforms" :key="p.type" class="platform-card" @click="current = p">
                 <div class="card-header">
                   <div class="brand">
-                    <img class="icon" :src="iconUrl(p.icon)" alt="" @error="onIconError"/>
+                    <img class="icon" :src="iconUrl(p.icon)" loading="lazy" decoding="async" alt="" @error="onIconError"/>
                     <span class="name">{{ p.name }}</span>
                   </div>
                   <span class="arrow">↗</span>
                 </div>
                 <ol class="preview">
-                  <li v-for="item in p.list.slice(0, 3)" :key="item.index">
+                  <li v-for="item in p.list?.slice(0, 3)" :key="item.index">
                     <span class="rank">{{ String(item.index).padStart(2, '0') }}</span>
                     <span class="title">{{ item.title }}</span>
                   </li>
@@ -33,13 +33,13 @@
           <!-- 详情：某平台热搜 -->
           <template v-else>
             <div class="detail-header rise">
-              <button class="back" @click="back">← 返回热榜</button>
-              <h2 class="title">{{ currentName }}</h2>
-              <p class="sub">共 {{ currentList.length }} 条热搜</p>
+              <button class="back" @click="current = undefined">← 返回热榜</button>
+              <h2 class="title">{{ current.name }}</h2>
+              <p class="sub">共 {{ current.list?.length ?? 0 }} 条热搜</p>
             </div>
 
             <ol class="hot-list">
-              <li v-for="(item, i) in currentList" :key="i" class="hot-item" @click="handleItemClick(item)">
+              <li v-for="(item, i) in current.list" :key="i" class="hot-item" @click="handleItemClick(item)">
                 <span class="rank" :class="{top: i < 3}">{{ String(item.index).padStart(2, '0') }}</span>
                 <span class="title">{{ item.title }}</span>
                 <span class="hot-value">{{ item.hot_value }}</span>
@@ -54,47 +54,36 @@
 
 <script setup lang="ts">
 import {hotAll, type HotPlatform, type HotItem} from "@/api/hot";
-import {ref} from "vue";
+import {shallowRef} from "vue";
 
-const platforms = ref<HotPlatform[]>([])
-const currentType = ref('')
-const currentName = ref('')
-const currentList = ref<HotItem[]>([])
+const platforms = shallowRef<HotPlatform[]>([])
+const current = shallowRef<HotPlatform>()
+const DEFAULT_ICON = '/image/hot.png'
 
 const iconUrl = (icon: string): string => {
+  if (!icon) return DEFAULT_ICON
   if (icon.startsWith('http') || icon.startsWith('/')) return icon
   return '/image/' + icon
 }
 
 // 后端返回的图标加载失败时的兜底图标
-const DEFAULT_ICON = '/image/hot.png'
 const onIconError = (e: Event) => {
   const img = e.target as HTMLImageElement
   if (img.getAttribute('src') !== DEFAULT_ICON) {
     img.setAttribute('src', DEFAULT_ICON)
+  } else {
+    img.style.visibility = 'hidden'
   }
 }
 
 const getHot = async () => {
-  const res = await hotAll()
-  if (res.code === 0) {
-    platforms.value = res.data
+  const res = await hotAll().catch(() => null)
+  if (res?.code === 0) {
+    platforms.value = res.data ?? []
   }
 }
 
 getHot()
-
-const openPlatform = (p: HotPlatform) => {
-  currentType.value = p.type
-  currentName.value = p.name
-  currentList.value = p.list
-}
-
-const back = () => {
-  currentType.value = ''
-  currentName.value = ''
-  currentList.value = []
-}
 
 const handleItemClick = (item: HotItem) => {
   window.open(item.url)
@@ -113,42 +102,9 @@ const handleItemClick = (item: HotItem) => {
       width: 100%;
 
       .el-main {
-        .header {
-          margin-bottom: 48px;
-          padding-bottom: 32px;
-          border-bottom: 1px solid var(--line-strong);
-
-          .meta-label {
-            margin-bottom: 16px;
-
-            &::before {
-              content: '';
-              display: inline-block;
-              width: 24px;
-              height: 1px;
-              background: var(--accent);
-              margin-right: 12px;
-              vertical-align: middle;
-            }
-          }
-
-          .title {
-            font-size: clamp(40px, 6vw, 72px);
-            line-height: 1;
-            margin: 0 0 16px;
-          }
-
-          .sub {
-            font-family: var(--font-mono);
-            font-size: 14px;
-            color: var(--ink-3);
-            margin: 0;
-          }
-        }
-
         .platforms {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
           gap: 0;
 
           .platform-card {
@@ -244,6 +200,7 @@ const handleItemClick = (item: HotItem) => {
         }
 
         .detail-header {
+          overflow-wrap: anywhere;
           margin-bottom: 40px;
           padding-bottom: 28px;
           border-bottom: 1px solid var(--line-strong);
@@ -286,6 +243,7 @@ const handleItemClick = (item: HotItem) => {
           .hot-item {
             display: flex;
             align-items: baseline;
+            overflow-wrap: anywhere;
             gap: 20px;
             padding: 20px 8px;
             border-bottom: 1px solid var(--line);
@@ -319,6 +277,7 @@ const handleItemClick = (item: HotItem) => {
               font-family: var(--font-mono);
               font-size: 13px;
               color: var(--ink-3);
+              max-width: 35%;
               flex-shrink: 0;
             }
 
@@ -337,14 +296,18 @@ const handleItemClick = (item: HotItem) => {
 }
 
 @media (max-width: 768px) {
-  .hot .main-content {
-    padding: 0 16px;
+  .hot .main-content .container .el-main {
+    padding-inline: 16px;
 
     .hot-list .hot-item {
-      gap: 12px;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 6px 12px;
+      padding-inline: 0;
 
       .hot-value {
-        display: none;
+        grid-column: 2;
+        max-width: 100%;
       }
     }
   }

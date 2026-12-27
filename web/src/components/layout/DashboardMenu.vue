@@ -1,31 +1,31 @@
 <template>
   <div class="dashboard-menu">
     <div class="collapse-button">
-      <el-button @click="handleCollapse">
+      <el-button :aria-label="collapsed ? '展开菜单' : '收起菜单'" @click="emit('toggle')">
         <el-icon>
-          <component :is="icon"></component>
+          <component :is="collapsed ? 'Expand' : 'Fold'"/>
         </el-icon>
       </el-button>
     </div>
-    <el-menu :collapse="isCollapse" :collapse-transition="false" :router="true" :default-active="$route.path">
-      <template v-for="item in menuList">
-        <el-menu-item v-if="!item.subItems" :index="generatePathForSingleItem(item)">
+    <el-menu :collapse="collapsed" :collapse-transition="false" :router="true" :default-active="$route.path" @select="emit('select')">
+      <template v-for="item in menuList" :key="item.name">
+        <el-menu-item v-if="!item.subItems" :index="'/dashboard/' + item.name">
           <el-icon>
-            <component :is="item.icon"></component>
+            <component :is="item.icon"/>
           </el-icon>
           <span>{{ item.title }}</span>
         </el-menu-item>
         <el-sub-menu v-else-if="!item.admin_role||userStore.isAdmin" :index="item.name">
           <template #title>
             <el-icon>
-              <component :is="item.icon"></component>
+              <component :is="item.icon"/>
             </el-icon>
             <span>{{ item.title }}</span>
           </template>
-          <el-menu-item v-for="subItem in item.subItems" :index="generatePathForSubItem(item,subItem)"
-                        @click="handleClick(subItem)">
+          <el-menu-item v-for="subItem in item.subItems" :key="subItem.name" :index="'/dashboard/' + item.name + '/' + subItem.name"
+                        @click="tagStore.add(subItem)">
             <el-icon>
-              <component :is="subItem.icon"></component>
+              <component :is="subItem.icon"/>
             </el-icon>
             <span>{{ subItem.title }}</span>
           </el-menu-item>
@@ -36,9 +36,6 @@
 </template>
 
 <script setup lang="ts">
-import type {Tag} from "@/stores/tag";
-import {computed} from "vue";
-import {useLayoutStore} from "@/stores/layout";
 import {useTagStore} from "@/stores/tag";
 import {useUserStore} from "@/stores/user";
 
@@ -164,34 +161,10 @@ const menuList: MenuItem[] = [
   }
 ]
 
-const layoutStore = useLayoutStore()
+defineProps<{collapsed: boolean}>()
+const emit = defineEmits<{toggle: [], select: []}>()
 const tagStore = useTagStore()
-const isCollapse = computed(() => layoutStore.state.isCollapse)
-const icon = computed(() => layoutStore.state.isCollapse ? "Expand" : "Fold")
 
-const handleCollapse = () => {
-  layoutStore.state.isCollapse = !layoutStore.state.isCollapse
-}
-
-function generatePathForSingleItem(item: MenuItem): string {
-  return '/dashboard/' + item.name;
-}
-
-function generatePathForSubItem(parentItem: MenuItem, subItem: MenuItem): string {
-  return '/dashboard/' + parentItem.name + '/' + subItem.name;
-}
-
-function handleClick(subItem: MenuItem) {
-  const newTag: Tag = {
-    title: subItem.title,
-    name: subItem.name
-  }
-  const exists = tagStore.state.tags.some(tag => tag.name === newTag.name);
-  if (exists) {
-    return;
-  }
-  tagStore.state.tags.push(newTag);
-}
 </script>
 
 <style scoped lang="scss">
@@ -209,13 +182,6 @@ function handleClick(subItem: MenuItem) {
     border-right: none;
     --el-menu-item-height: 52px;
     --el-menu-sub-item-height: 44px;
-  }
-
-  .el-popper {
-    .el-menu-item {
-      height: 44px;
-      width: 140px;
-    }
   }
 }
 

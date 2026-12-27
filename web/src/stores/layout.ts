@@ -9,16 +9,7 @@ function initState() {
         loginVisible: false,
         registerVisible: false,
         forgotPasswordVisible: false,
-        passwordResetVisible:false,
-        shouldRefreshUserTable:false,
-        shouldRefreshImageTable:false,
-        articleCreateVisible:false,
-        articleUpdateVisible:false,
-        shouldRefreshArticleTable:false,
-        feedbackReplyVisible:false,
-        shouldRefreshFeedbackTable:false,
-        shouldRefreshCommentTable:false,
-        shouldRefreshCommentList:false,
+        passwordResetVisible: false,
     };
 }
 

@@ -2,119 +2,148 @@
   <div class="article-publish">
     <div class="title">
       <div class="left">
-        <el-form :inline="true">
+        <el-form>
           <el-form-item label="文章标题">
             <el-input v-model="title" placeholder="请输入文章标题" clearable/>
           </el-form-item>
         </el-form>
       </div>
       <div class="right">
-        <el-text>自动保存</el-text>
-        <el-switch v-model="isAutoSaveEnabled"/>
+        <div class="autosave">
+          <el-text>自动保存</el-text>
+          <el-switch v-model="isAutoSaveEnabled"/>
+        </div>
         <el-button type="danger" icon="Delete" @click="title='';text=''">清空文章</el-button>
-        <el-button type="success" icon="Plus" @click="layoutStore.state.articleCreateVisible=true">发布文章</el-button>
-
-
-        <!--  这里必须销毁，不然不会重新加载props-->
+        <el-button type="success" icon="Plus" @click="articleCreateVisible=true">发布文章</el-button>
         <el-dialog
             v-model="articleCreateVisible"
+            class="form-dialog"
             width="500"
             align-center
             destroy-on-close
-            :before-close="articleCreateVisibleSynchronization"
         >
           <template #header>
             发布文章
           </template>
-          <article-create-form :title=title :content="text"/>
-          <template #footer>
-          </template>
+          <article-create-form :title="title" :content="text" @close="articleCreateVisible = false"/>
         </el-dialog>
       </div>
     </div>
-    <MdEditor v-model="text" @onUploadImg="onUploadImg" @onSave="onSave" @onChange="onChange"/>
+    <MdEditor v-model="text" :theme="theme.isDark ? 'dark' : 'light'" @onUploadImg="uploadArticleImages" @onSave="onSave" @onChange="onChange"/>
   </div>
 </template>
 
 <script setup lang="ts">
 import {ref, watch} from 'vue';
-import {MdEditor} from 'md-editor-v3';
-import {useLayoutStore} from "@/stores/layout";
+import {ElMessage} from 'element-plus'
+import MdEditor from '@/utils/markdownEditor';
 import ArticleCreateForm from "@/components/forms/ArticleCreateForm.vue";
-import {imageUpload} from "@/api/image";
+import {uploadArticleImages} from "@/components/forms/uploadArticleImages";
+import {useThemeStore} from "@/stores/theme";
+import {useUserStore} from "@/stores/user";
 
-const layoutStore = useLayoutStore()
+const articleCreateVisible = ref(false)
+const theme = useThemeStore()
 
-const savedIsAutoSaveEnabled = localStorage.getItem('isAutoSaveEnabled');
-const isAutoSaveEnabled = savedIsAutoSaveEnabled ? ref(savedIsAutoSaveEnabled === 'true') : ref(true)
-watch(() => isAutoSaveEnabled.value, (newIsAutoSaveEnabled) => {
+const isAutoSaveEnabled = ref(localStorage.getItem('isAutoSaveEnabled') !== 'false')
+watch(isAutoSaveEnabled, (newIsAutoSaveEnabled) => {
   localStorage.setItem('isAutoSaveEnabled', String(newIsAutoSaveEnabled))
 })
 
 const title = ref('')
-const savedArticle = localStorage.getItem('article')
-const text = savedArticle ? ref(savedArticle) : ref('')
+// 草稿按账号保存在本机。旧版只有一份正文，首次打开编辑器时迁移。
+const author = useUserStore().state.userInfo
+const draftKey = `article:${author.uuid || author.id}`
+const savedArticle = localStorage.getItem(draftKey)
+const legacyArticle = localStorage.getItem('article')
+const text = ref(savedArticle ?? legacyArticle ?? '')
 
-const onUploadImg = async (files: File[], callback: (urls: string[]) => void): Promise<void> => {
-  const res = await Promise.all(files.map((file) => imageUpload(file)));
-  callback(res.map((item) => item.data.url));
-};
-
-const onSave = (v: string, _: Promise<string>):void => {
-  localStorage.setItem('article', v)
-};
-
-const onChange = (v: string):void => {
-  if (isAutoSaveEnabled.value) {
-    onSave(v,Promise.resolve(''))
+let migrating = savedArticle === null && legacyArticle !== null
+const onSave = (v: string) => {
+  try {
+    localStorage.setItem(draftKey, v)
+    if (migrating) {
+      localStorage.removeItem('article')
+      migrating = false
+    }
+  } catch {
+    ElMessage.warning({message: '本地草稿保存失败，请先复制正文备份，再检查浏览器存储空间。', grouping: true})
   }
 }
 
-const articleCreateVisible = ref(layoutStore.state.articleCreateVisible);
-watch(
-    () => layoutStore.state.articleCreateVisible,
-    (newValue) => {
-      articleCreateVisible.value = newValue
-    }
-)
+if (migrating) onSave(text.value)
 
-const articleCreateVisibleSynchronization = () => {
-  layoutStore.state.articleCreateVisible = false
+const onChange = (v: string):void => {
+  if (isAutoSaveEnabled.value) {
+    onSave(v)
+  }
 }
 </script>
 
 <style lang="scss">
 .article-publish {
   height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 
-  .title {
+  > .title {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
 
     .left {
-      .el-input {
-        min-width: 400px;
+      flex: 1 1 360px;
+      min-width: 0;
+
+      .el-form-item {
+        margin: 0;
       }
     }
 
     .right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
       margin-left: auto;
 
-      .el-switch {
-        margin-left: 20px;
-        margin-right: 20px;
+      .autosave {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-right: auto;
+      }
+
+      > .el-button {
+        margin: 0;
       }
     }
   }
 
-  .md-editor {
-    height: 95%;
+  > .md-editor {
+    flex: 1;
+    min-height: 360px;
   }
 }
-</style>
 
-<style lang="scss">
-.article-publish .md-editor .md-editor-toolbar-wrapper .md-editor-toolbar svg.md-editor-icon {
-  height: 24px;
-  width: 24px;
+@media (max-width: 768px) {
+  .article-publish > .title .right {
+    width: 100%;
+    > .el-button {
+      padding-inline: 10px;
+    }
+  }
+}
+@media (max-width: 460px) {
+  .article-publish > .title .right {
+    .autosave {
+      flex-basis: 100%;
+    }
+    > .el-button {
+      flex: 1;
+    }
+  }
 }
 </style>

@@ -1,5 +1,5 @@
 <template>
-  <div class="murmur-list">
+  <div class="murmur-list dashboard-list">
     <div class="title">
       <el-row>碎碎念管理</el-row>
     </div>
@@ -18,12 +18,12 @@
       </div>
     </div>
 
-    <el-table :data="murmurs">
-      <el-table-column prop="id" label="ID" width="80"/>
-      <el-table-column prop="content" label="内容"/>
-      <el-table-column prop="created_at" label="发布时间" width="180"/>
-      <el-table-column label="操作" width="100">
-        <template #default="scope:{ row: Murmur, column: any, $index: number }">
+    <el-table :cell-style="tableFieldStyle" :data="murmurs">
+      <el-table-column prop="id" label="ID" width="68"/>
+      <el-table-column prop="content" label="内容" min-width="240" class-name="full-field"/>
+      <el-table-column prop="created_at" label="发布时间" width="136"/>
+      <el-table-column label="操作" width="98" class-name="full-field">
+        <template #default="scope:{ row: Murmur }">
           <el-button type="danger" @click="handleDelete(scope.row.id)">删除</el-button>
         </template>
       </el-table-column>
@@ -32,17 +32,34 @@
 </template>
 
 <script setup lang="ts">
+import {tableFieldStyle} from "@/utils/tableLayout";
 import {murmurAll, murmurCreate, murmurDelete, type Murmur} from "@/api/murmur";
-import {ref} from "vue";
+import {onScopeDispose, ref, shallowRef} from "vue";
 import {ElMessage} from "element-plus";
 
-const murmurs = ref<Murmur[]>([])
+const murmurs = shallowRef<Murmur[]>([])
 const content = ref('')
 
-const getMurmurs = async () => {
-  const res = await murmurAll()
-  if (res.code === 0) {
-    murmurs.value = res.data
+// 发布后需要重新获取服务端生成的 ID。若同时删除，避免较早的列表响应把行加回。
+let deletedWhileLoading: Set<number> | undefined
+let disposed = false
+onScopeDispose(() => {
+  disposed = true
+  deletedWhileLoading = undefined
+})
+
+async function getMurmurs() {
+  if (disposed) return
+  const removed = new Set<number>()
+  deletedWhileLoading = removed
+  try {
+    const res = await murmurAll().catch(() => null)
+    if (deletedWhileLoading === removed && res?.code === 0) {
+      const list = res.data ?? []
+      murmurs.value = removed.size ? list.filter(item => !removed.has(item.id)) : list
+    }
+  } finally {
+    if (deletedWhileLoading === removed) deletedWhileLoading = undefined
   }
 }
 
@@ -57,7 +74,7 @@ const handleCreate = async () => {
   if (res.code === 0) {
     ElMessage.success(res.msg)
     content.value = ''
-    getMurmurs()
+    await getMurmurs()
   }
 }
 
@@ -65,21 +82,14 @@ const handleDelete = async (id: number) => {
   const res = await murmurDelete({ids: [id]})
   if (res.code === 0) {
     ElMessage.success(res.msg)
-    getMurmurs()
+    deletedWhileLoading?.add(id)
+    murmurs.value = murmurs.value.filter(item => item.id !== id)
   }
 }
 </script>
 
 <style scoped lang="scss">
 .murmur-list {
-  .title {
-    display: flex;
-
-    .el-row {
-      font-size: 24px;
-    }
-  }
-
   .murmur-create {
     border: 1px solid var(--line);
     padding: 20px;
@@ -91,10 +101,6 @@ const handleDelete = async (id: number) => {
       justify-content: flex-end;
       margin-top: 12px;
     }
-  }
-
-  .el-table {
-    border: 1px solid var(--line);
   }
 }
 </style>

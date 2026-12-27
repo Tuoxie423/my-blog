@@ -1,10 +1,10 @@
 <template>
   <div class="breadcrumb">
     <el-breadcrumb separator="/">
-      <template v-for="item in route.matched">
-        <el-breadcrumb-item v-if="item.components" :to="{ path: item.path }"> {{ item.meta.title }}</el-breadcrumb-item>
-        <el-breadcrumb-item v-else>{{ item.meta.title }}</el-breadcrumb-item>
-      </template>
+      <el-breadcrumb-item v-for="item in route.matched" :key="item.path"
+                          :to="item.components ? {path: item.path} : undefined">
+        {{ item.meta.title }}
+      </el-breadcrumb-item>
     </el-breadcrumb>
   </div>
 </template>
@@ -16,9 +16,21 @@ const route = useRoute()
 </script>
 
 <style scoped lang="scss">
+.breadcrumb {
+  min-width: 0;
+}
 .el-breadcrumb {
-  font-size: 18px;
-  padding-bottom: 15px;
-  padding-top: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: clamp(13px, 1.7vw, 18px);
+  line-height: 1.6;
+  padding-block: 10px;
+
+  :deep(.el-breadcrumb__item) {
+    white-space: nowrap;
+  }
+  :deep(.el-breadcrumb__separator) {
+    margin-inline: 6px;
+  }
 }
 </style>

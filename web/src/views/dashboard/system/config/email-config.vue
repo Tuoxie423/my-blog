@@ -1,5 +1,5 @@
 <template>
-  <div class="email-config">
+  <div class="single-config">
     <el-col :span="12">
       <div class="info">
         <div class="title">
@@ -8,7 +8,6 @@
         <div class="content">
           <el-form
               :model="emailInfo"
-              :validate-on-rule-change="false"
               label-width="auto"
               style="max-width: 400px"
           >
@@ -38,7 +37,8 @@
 </template>
 
 <script setup lang="ts">
-import {ref, watch} from "vue";
+import {ref} from 'vue'
+import {useConfigForm} from './useConfigForm'
 import {type Email, getEmail, updateEmail} from "@/api/config";
 
 const emailInfo = ref<Email>({
@@ -50,46 +50,5 @@ const emailInfo = ref<Email>({
   is_ssl: false,
 })
 
-const getEmailInfo = async () => {
-  const res = await getEmail()
-  if (res.code === 0) {
-    emailInfo.value = res.data
-  }
-}
-
-getEmailInfo()
-
-const shouldRefreshInfo = ref(false)
-watch(() => shouldRefreshInfo.value, (newVal) => {
-  if (newVal) {
-    getEmailInfo()
-    shouldRefreshInfo.value = false
-  }
-})
-
-const updateEmailInfo = async () => {
-  const res = await updateEmail(emailInfo.value)
-  if (res.code === 0) {
-    ElMessage.success(res.msg)
-  } else {
-    shouldRefreshInfo.value = true
-  }
-}
+const updateEmailInfo = useConfigForm(emailInfo, getEmail, updateEmail)
 </script>
-
-<style scoped lang="scss">
-.email-config {
-  display: flex;
-
-  .info {
-    .title {
-      border-left: 3px solid var(--accent);
-      padding-left: 10px;
-    }
-
-    .content {
-      margin: 20px;
-    }
-  }
-}
-</style>

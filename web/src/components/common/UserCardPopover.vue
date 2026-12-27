@@ -1,38 +1,28 @@
 <template>
-<div class="user-card-popover">
-  <el-popover width="280">
-    <template #reference>
-      <avatar :src="childMessage.avatar" :name="childMessage.username"/>
-    </template>
-    <template #default>
-      <user-card :uuid="props.uuid" :user-card-info="null" @userCardInfo="handleDataFromChild"/>
-    </template>
-  </el-popover>
-</div>
+  <div class="user-card-popover">
+    <el-popover width="280" :persistent="false" @before-enter="load">
+      <template #reference>
+        <avatar :src="card?.avatar" :name="card?.username ?? ''"/>
+      </template>
+      <user-card v-if="card" :user-card-info="card"/>
+    </el-popover>
+  </div>
 </template>
 
 <script setup lang="ts">
 import UserCard from "@/components/widgets/UserCard.vue";
 import Avatar from "@/components/common/Avatar.vue";
-import {ref} from "vue";
-import type {UserCardResponse} from "@/api/user";
+import {computed, watch} from "vue";
+import {useUserCardStore} from "@/stores/userCards";
 
 const props = defineProps<{
-  uuid: string;
+  row: {user_uuid: string};
 }>();
 
-const childMessage=ref<UserCardResponse>({
-  uuid: "",
-  username: "",
-  avatar: "",
-  address: "",
-  signature: "",
-})
-
-const handleDataFromChild = (message:UserCardResponse) => {
-  childMessage.value = message
-}
+const store = useUserCardStore()
+const card = computed(() => store.cards.get(props.row.user_uuid))
+const load = () => store.load(props.row.user_uuid)
+// 表格复用单元格时 UUID 可能变化，同一 UUID 重新查询时也要检查过期时间。
+watch(() => props.row, load, {immediate: true})
 </script>
-
-
 

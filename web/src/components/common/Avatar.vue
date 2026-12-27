@@ -3,6 +3,8 @@
       v-if="!showInitial"
       class="avatar-image"
       :style="boxStyle"
+      :loading="loading"
+      decoding="async"
       :src="currentSrc"
       :alt="name"
       @error="handleError"
@@ -19,9 +21,11 @@ const props = withDefaults(defineProps<{
   src?: string
   name: string
   size?: number
+  loading?: 'lazy' | 'eager'
 }>(), {
   src: '',
   size: 40,
+  loading: 'lazy',
 })
 
 // useDefault：自定义头像加载失败后改用默认头像

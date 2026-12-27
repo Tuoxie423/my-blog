@@ -1,0 +1,166 @@
+/* ---- markdown 编辑器 / 预览器（只改外观，不改字号与间距） ---- */
+.md-editor,
+.md-editor-preview,
+.md-editor-preview-wrapper {
+    --md-bk-color: var(--paper) !important;
+    --md-color: var(--ink) !important;
+    --md-border-color: var(--rule) !important;
+    --md-hover-color: var(--hot) !important;
+    --md-primary-color: var(--red) !important;
+    font-family: var(--sans);
+    background-color: var(--paper) !important;
+    color: var(--ink) !important;
+}
+
+/* 窄编辑器上下排列编辑区和预览区，保留仅编辑、仅预览模式。 */
+.md-editor:not(.md-editor-previewOnly) {
+    container: markdown-editor / inline-size;
+}
+.md-editor .cm-content {
+    color: var(--ink);
+    caret-color: var(--ink);
+}
+.md-editor .md-editor-toolbar-wrapper {
+    scrollbar-width: thin;
+}
+.md-editor .md-editor-toolbar-wrapper::-webkit-scrollbar {
+    height: 5px !important;
+}
+.md-editor .md-editor-toolbar {
+    min-width: max-content;
+}
+:is(.article-publish, .article-editor-drawer) .md-editor .md-editor-toolbar-wrapper .md-editor-toolbar svg.md-editor-icon {
+    height: 24px;
+    width: 24px;
+}
+@container markdown-editor (max-width: 680px) {
+    .md-editor-content.has-preview {
+        flex-direction: column;
+    }
+    .md-editor-content.has-preview .md-editor-resize-operate {
+        display: none !important;
+    }
+    .md-editor-content.has-preview .md-editor-input-wrapper:not([style*="width: 0%"]) {
+        width: 100% !important;
+        flex: 1;
+        min-height: 0;
+        border-bottom: 1px solid var(--rule);
+    }
+    .md-editor-content.has-preview .md-editor-input-wrapper[style*="width: 0%"] {
+        display: none;
+    }
+    .md-editor-content .md-editor-preview-wrapper {
+        min-height: 0;
+        padding: 8px 12px;
+    }
+    .md-editor-footer {
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+    .md-editor .md-editor-preview table {
+        display: block;
+        overflow-x: auto;
+    }
+}
+.md-editor-toolbar-wrapper,
+.md-editor-toolbar,
+.md-editor-sidebar,
+.md-editor-footer,
+.md-editor-nav,
+.md-editor-catalog-link {
+    background-color: var(--paper) !important;
+    border-color: var(--rule) !important;
+    color: var(--ink) !important;
+}
+.md-editor-input {
+    font-family: var(--sans);
+    color: var(--ink) !important;
+    background: var(--paper) !important;
+}
+.md-editor-preview h1,
+.md-editor-preview h2,
+.md-editor-preview h3,
+.md-editor-preview h4,
+.md-editor-preview h5,
+.md-editor-preview h6 {
+    font-family: var(--sans);
+    font-weight: 800;
+    letter-spacing: -.02em;
+    color: var(--ink) !important;
+    border: 0 !important;
+}
+.md-editor-preview a {
+    color: var(--hot) !important;
+}
+.md-editor-preview blockquote {
+    border-left: 3px solid var(--red) !important;
+    background: transparent !important;
+    color: var(--muted) !important;
+}
+.md-editor-preview blockquote p {
+    color: var(--muted) !important;
+}
+.md-editor-preview img {
+    max-width: 100%;
+    height: auto;
+}
+.md-editor-preview code {
+    font-family: var(--mono);
+    background: var(--hover-tint) !important;
+    color: var(--hot) !important;
+    border-radius: 0;
+}
+/* 两套站点主题都使用深色代码底，语法标记的颜色交给 highlight.js。 */
+.md-editor-preview {
+    --code-bg: #161b22;
+    --code-text: #e6edf3;
+}
+.md-editor-preview .md-editor-code {
+    --md-theme-code-block-color: var(--code-text);
+    --md-theme-code-block-bg-color: var(--code-bg);
+    --md-theme-code-before-bg-color: var(--code-bg);
+    --md-theme-code-block-radius: 0;
+}
+.md-editor-preview pre,
+.md-editor-preview pre code,
+.md-editor-preview .md-editor-code,
+.md-editor-preview .md-editor-code-head {
+    background: var(--code-bg) !important;
+    color: var(--code-text) !important;
+    border-radius: 0;
+    border-color: var(--rule) !important;
+}
+.md-editor-preview .md-editor-code-flag span {
+    background-color: var(--muted) !important;
+}
+.md-editor-preview .md-editor-code-flag span:nth-child(1) {
+    background-color: var(--red) !important;
+}
+.md-editor-preview .md-editor-code-flag span:nth-child(3) {
+    background-color: var(--rule) !important;
+}
+.md-editor-preview hr {
+    border-color: var(--rule) !important;
+    color: var(--muted) !important;
+}
+.md-editor-preview table,
+.md-editor-preview tr {
+    background: transparent !important;
+}
+.md-editor-preview th,
+.md-editor-preview td {
+    border-color: var(--rule) !important;
+}
+.md-editor-preview th {
+    border-bottom: 2px solid var(--ink) !important;
+}
+.md-editor-catalog-link.active {
+    color: var(--red) !important;
+    font-weight: 700;
+}
+.md-editor-catalog-indicator {
+    background-color: var(--red) !important;
+}
+.md-editor-catalog-link span {
+    color: inherit !important;
+}

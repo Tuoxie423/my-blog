@@ -14,10 +14,8 @@
       <el-button type="primary" @click="submitForm">提交</el-button>
     </div>
 
-    <div class="divider"></div>
-
     <div class="feedback-list">
-      <div v-for="(item, i) in feedbackInfoList" :key="i" class="feedback-item">
+      <div v-for="item in feedbackInfoList" :key="item.id" class="feedback-item">
         <p class="content">{{ item.content }}</p>
         <span class="time">{{ item.time }}</span>
         <p v-if="item.reply" class="reply">回复：{{ item.reply }}</p>
@@ -27,42 +25,46 @@
 </template>
 
 <script setup lang="ts">
-import {reactive, ref} from "vue";
+import {onUnmounted, reactive, shallowRef} from "vue";
 import {feedbackCreate, type FeedbackCreateRequest, feedbackNew} from "@/api/feedback";
 
 const feedbackCreateFormData = reactive<FeedbackCreateRequest>({content: ''})
 
 interface FeedbackItem {
+  id: number;
   content: string;
   reply: string;
   time: string;
 }
 
-const feedbackInfoList = ref<FeedbackItem[]>([])
+const feedbackInfoList = shallowRef<FeedbackItem[]>([])
+let revision = 0
+let sending = false
+onUnmounted(() => { revision++ })
 
 const getFeedbackNew = async () => {
-  feedbackInfoList.value = []
-  const res = await feedbackNew()
-  if (res.code === 0) {
-    res.data.forEach(value => {
-      feedbackInfoList.value.push({
-        content: value.content,
-        reply: value.reply,
-        time: new Date(value.created_at).toLocaleString(),
-      })
-    })
+  const version = ++revision
+  const res = await feedbackNew().catch(() => null)
+  if (version === revision && res?.code === 0) {
+    feedbackInfoList.value = (res.data ?? []).map(({id, content, reply, created_at}) => ({
+      id, content, reply, time: new Date(created_at).toLocaleString(),
+    }))
   }
 }
 
 getFeedbackNew()
 
 const submitForm = async () => {
+  if (sending) return
   if (!feedbackCreateFormData.content.trim()) {
     ElMessage.warning('请输入反馈内容')
     return
   }
-  const res = await feedbackCreate(feedbackCreateFormData)
-  if (res.code === 0) {
+  const version = revision
+  sending = true
+  const res = await feedbackCreate(feedbackCreateFormData).catch(() => null)
+  sending = false
+  if (version === revision && res?.code === 0) {
     ElMessage.success(res.msg)
     feedbackCreateFormData.content = ''
     getFeedbackNew()
@@ -86,12 +88,10 @@ const submitForm = async () => {
     margin-top: 12px;
   }
 
-  .divider {
-    border-top: 1px solid var(--line-strong);
-    margin: 24px 0;
-  }
-
   .feedback-list {
+    border-top: 1px solid var(--line-strong);
+    margin-top: 24px;
+    padding-top: 24px;
     display: flex;
     flex-direction: column;
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="qiniu-config">
+  <div class="single-config">
     <el-col :span="12">
       <div class="info">
         <div class="title">
@@ -8,7 +8,6 @@
         <div class="content">
           <el-form
               :model="qiniuInfo"
-              :validate-on-rule-change="false"
               label-width="auto"
               style="max-width: 400px"
           >
@@ -16,7 +15,7 @@
               <el-input @change="updateQiniuInfo" v-model="qiniuInfo.zone"/>
             </el-form-item>
             <el-form-item label="空间名称">
-              <el-input @change="updateQiniuInfo" v-model.number="qiniuInfo.bucket"/>
+              <el-input @change="updateQiniuInfo" v-model="qiniuInfo.bucket"/>
             </el-form-item>
             <el-form-item label="密钥 AK">
               <el-input @change="updateQiniuInfo" v-model="qiniuInfo.access_key" type="password" show-password/>
@@ -41,7 +40,8 @@
 </template>
 
 <script setup lang="ts">
-import {ref, watch} from "vue";
+import {ref} from 'vue'
+import {useConfigForm} from './useConfigForm'
 import {type Qiniu, getQiniu, updateQiniu} from "@/api/config";
 
 const qiniuInfo = ref<Qiniu>({
@@ -54,46 +54,5 @@ const qiniuInfo = ref<Qiniu>({
   use_cdn_domains: false,
 })
 
-const getQiniuInfo = async () => {
-  const res = await getQiniu()
-  if (res.code === 0) {
-    qiniuInfo.value = res.data
-  }
-}
-
-getQiniuInfo()
-
-const shouldRefreshInfo = ref(false)
-watch(() => shouldRefreshInfo.value, (newVal) => {
-  if (newVal) {
-    getQiniuInfo()
-    shouldRefreshInfo.value = false
-  }
-})
-
-const updateQiniuInfo = async () => {
-  const res = await updateQiniu(qiniuInfo.value)
-  if (res.code === 0) {
-    ElMessage.success(res.msg)
-  } else {
-    shouldRefreshInfo.value = true
-  }
-}
+const updateQiniuInfo = useConfigForm(qiniuInfo, getQiniu, updateQiniu)
 </script>
-
-<style scoped lang="scss">
-.qiniu-config {
-  display: flex;
-
-  .info {
-    .title {
-      border-left: 3px solid var(--accent);
-      padding-left: 10px;
-    }
-
-    .content {
-      margin: 20px;
-    }
-  }
-}
-</style>
